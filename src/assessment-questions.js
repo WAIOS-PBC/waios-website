@@ -1,7 +1,7 @@
 // Wellbeing assessment: question bank and scoring.
 //
 // The statements are reproduced word for word from the original assessment
-// (Q2 to Q104; the original has no Q1). Each answer is scored 0 to 4:
+// (numbered Q2 to Q104 in the original; clients see them as 1 to 103). Each answer is scored 0 to 4:
 //   Strongly agree 4, Agree 3, Neutral 2, Disagree 1, Strongly disagree 0.
 // Reverse-scored statements (negatively worded) flip that, so Strongly disagree earns 4.
 // Area score = points earned / (4 x questions in the area), as a percentage.
@@ -154,6 +154,20 @@ export const AREAS = [
 ];
 
 export const ALL_QUESTIONS = AREAS.flatMap(a => a.questions.map(([n]) => n));
+
+// Clients see the statements numbered 1 to 103. Answers are still stored under
+// the original numbers (2 to 104), so past spreadsheets line up.
+export const DISPLAY_NO = new Map(ALL_QUESTIONS.map((n, i) => [n, i + 1]));
+
+// What each area covers, in plain words, for the insights page.
+export const AREA_ABOUT = {
+  life: 'How you see your life as a whole: optimism about the future, satisfaction with what you have done so far, gratitude, and clarity about what matters to you.',
+  work: 'Purpose and growth in how you spend your days: learning, using your strengths, having the tools you need, and your relationships with the people you work with.',
+  relationships: 'The people in your life: love, close friendships, support you can count on, time with the people who matter, and loneliness.',
+  money: 'Security and peace of mind with money: covering your needs, financial stress, the systems you have in place, and whether your spending and giving reflect what matters to you.',
+  body: 'Your physical health and energy: tiredness, stress, focus, sleep, food, movement, and health problems that get in the way.',
+  community: 'Where you live and how you take part in it: safety, clean air and water, green space, access to healthy food, neighbors, belonging, and giving your time to others.'
+};
 
 // Two decimals, with an exact half rounded to the even digit (90.625 -> 90.62),
 // which is how the original assessment reports rounded.

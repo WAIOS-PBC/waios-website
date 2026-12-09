@@ -8,7 +8,8 @@
 //   - CLIENT_COOKIE_SECRET: signs the "signed in" cookie (same secret as client pages)
 // Add a client with: node tools/assessment/add-participant.mjs "Name" "ACCESS-CODE"
 
-import { AREAS, SCALE, score } from './assessment-questions.js';
+import { AREAS, SCALE, DISPLAY_NO, score } from './assessment-questions.js';
+import { buildInsights } from './assessment-insights.js';
 
 const COOKIE = 'wa_assess';
 const COOKIE_DAYS = 30;
@@ -68,6 +69,12 @@ export async function handleAssessment(request, env, notify) {
   }
 
   if (sub === 'take') return html(takePage(rec, ''), 200);
+  if (sub === 'insights') {
+    if (!rec.attempts.length) return redirect('/assessment');
+    const which = Number(url.searchParams.get('attempt'));
+    const idx = Number.isInteger(which) && which >= 1 && which <= rec.attempts.length ? which - 1 : rec.attempts.length - 1;
+    return html(insightsPage(rec, idx), 200);
+  }
   if (sub === 'results' || sub === '') {
     if (!rec.attempts.length) return sub ? redirect('/assessment') : html(welcomePage(rec), 200);
     const which = Number(url.searchParams.get('attempt'));
@@ -153,8 +160,10 @@ fieldset.q legend .n{color:#5C7285;font-weight:600;font-size:.82rem;margin-right
 .opt span{display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px;padding:6px 6px;border:1.5px solid #D5DCE3;border-radius:10px;font-size:.84rem;background:#fff;line-height:1.2}
 .opt input:checked+span{background:#15283F;border-color:#15283F;color:#fff;font-weight:600}
 fieldset.q.missing .opts .opt span{border-color:#EF6F6C}
-.bar-wrap{position:sticky;bottom:0;background:#FAF8F4;border-top:1px solid #E6E2DA;padding:14px 0;margin-top:12px}
-.bar-wrap .wrap{display:flex;align-items:center;gap:16px;justify-content:space-between;flex-wrap:wrap}
+.steps-bar{position:sticky;top:65px;z-index:4;background:#FAF8F4;border-bottom:1px solid #E6E2DA;padding:12px 0;margin-bottom:22px}
+.steps-bar .wrap{display:flex;align-items:center;gap:20px;justify-content:space-between}
+.dots{display:flex;gap:8px;list-style:none;margin:0;padding:0}.dots li{width:12px;height:12px;border-radius:50%;background:#E6E2DA}.dots li.done{background:#15283F}.dots li.on{box-shadow:0 0 0 3px #F7C948}
+.nav{display:flex;justify-content:space-between;gap:12px;margin:24px 0 8px}.step .miss{margin-top:10px}.area-h h2:focus{outline:none}
 .prog{flex:1;min-width:160px}.prog-t{font-size:.85rem;color:#5C7285;margin-bottom:6px}
 .track{height:8px;border-radius:4px;background:#E6E2DA;overflow:hidden}.fill{height:100%;background:#15283F;border-radius:4px;width:0}
 .top2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:20px;align-items:stretch}.top2 .panel{margin-bottom:20px}
@@ -163,6 +172,19 @@ fieldset.q.missing .opts .opt span{border-color:#EF6F6C}
 .ph{font-size:1.25rem;margin-bottom:4px}
 .fig{position:relative;min-height:330px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}#wheel{min-height:390px}
 .up{color:#2F7D5B}.down{color:#B4423F}
+.tabs{display:flex;gap:4px;border-bottom:1px solid #E6E2DA;margin:0 0 20px}.tabs a{padding:12px 18px;text-decoration:none;color:#5C7285;font-weight:600;border-bottom:3px solid transparent;margin-bottom:-1px}.tabs a.on{color:#15283F;border-color:#EF6F6C}
+.summary p{font-size:1.04rem;line-height:1.65;max-width:70ch}
+.jump{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 20px}.jump a{font-size:.88rem;padding:8px 14px;border:1px solid #E6E2DA;border-radius:20px;background:#fff;text-decoration:none;color:#15283F;font-weight:600}.jump a span{color:#5C7285;font-weight:500;margin-left:4px}
+.ia-h{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}.ia-s{text-align:right;display:grid}.ia-s strong{font-family:Montserrat,Inter,sans-serif;font-size:1.6rem;color:#15283F}
+.pill{display:inline-block;font-size:.78rem;font-weight:600;padding:4px 10px;border-radius:20px;margin-top:6px}.pill.strong{background:#E3F1EA;color:#1F5C41}.pill.solid{background:#E8EEF7;color:#1F3F6B}.pill.mixed{background:#FDF3D6;color:#6B4E00}.pill.focus{background:#FDE7E6;color:#8A2C2A}
+.about{color:#5C7285;margin:12px 0 16px;max-width:70ch}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.col{border-radius:12px;padding:16px 18px}.col.good{background:#F1F8F4}.col.work{background:#FDF1F0}.col h4,.moved h4{margin:0 0 8px;color:#15283F;font-size:1rem}
+.ql{list-style:none;margin:0;padding:0;display:grid;gap:10px}.ql li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:2px 8px}
+.qn{font-size:.78rem;font-weight:700;color:#5C7285;padding-top:3px}.qt{color:#15283F}.qa{grid-column:2;font-size:.82rem;color:#5C7285}
+details{margin-top:10px}summary{cursor:pointer;font-size:.88rem;font-weight:600;color:#15283F;min-height:32px}details .ql{margin-top:10px}
+.moved{margin-top:16px;border-top:1px solid #E6E2DA;padding-top:14px}
+@media (max-width:640px){.cols{grid-template-columns:minmax(0,1fr)}.ia-s{text-align:left}}
 .legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.legend button{font:inherit;font-size:.85rem;display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border:1px solid #E6E2DA;border-radius:20px;background:#fff;color:#2E3A45;cursor:pointer;min-height:36px}.legend button.offl{opacity:.45}.legend i{width:14px;height:4px;border-radius:2px;display:inline-block}
 .scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:.95rem}th,td{padding:10px 8px;border-bottom:1px solid #E6E2DA;text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left}th{font-size:.8rem;color:#5C7285;font-weight:600}
 .scores{display:grid;gap:16px}
@@ -174,7 +196,7 @@ fieldset.q.missing .opts .opt span{border-color:#EF6F6C}
 footer{border-top:1px solid #E6E2DA;padding:22px 0 40px;font-size:.85rem;color:#5C7285;margin-top:24px}
 @media (max-width:720px){.top2{grid-template-columns:minmax(0,1fr)}#wheel{min-height:320px}th,td{padding:9px 5px;font-size:.88rem}}
 @media (max-width:640px){.opts{grid-template-columns:1fr}.opt span{justify-content:flex-start;padding:8px 14px}.row{grid-template-columns:1fr 60px}.row .track{grid-column:1/3;grid-row:2}.row .pts{grid-column:1/3;margin-top:-8px}}
-@media print{.top,.bar-wrap,.no-print{display:none}body{background:#fff}}
+@media print{.top,.steps-bar,.no-print,.tabs{display:none}body{background:#fff}}
 `;
 
 function shell(title, body, signedIn) {
@@ -201,13 +223,12 @@ function gatePage(error) {
 }
 
 function welcomePage(rec) {
-  const total = AREAS.reduce((s, a) => s + a.questions.length, 0);
   const name = firstName(rec);
   return shell('Wellbeing assessment', `
   <section class="hero"><div class="wrap">
     <span class="eyebrow"><span class="dot"></span>Wellbeing assessment</span>
     <h1>${name ? `Welcome, ${esc(name)}` : 'Welcome'}</h1>
-    <p class="lede">This assessment looks at six areas of your wellbeing: ${AREAS.map(a => esc(a.name)).join(', ')}. It has ${total} statements and takes about 15 minutes.</p>
+    <p class="lede">This assessment looks at six areas of your wellbeing: ${AREAS.map(a => esc(a.name)).join(', ')}. Each area is its own short section, and the whole assessment takes about 15 minutes.</p>
     <div class="horizon" aria-hidden="true"></div>
   </div></section>
   <main class="wrap">
@@ -220,12 +241,14 @@ function welcomePage(rec) {
 }
 
 function takePage(rec, error) {
-  const total = AREAS.reduce((s, a) => s + a.questions.length, 0);
-  const areas = AREAS.map(a => `<section class="area" aria-labelledby="h-${a.id}">
-    <div class="area-h"><h2 id="h-${a.id}">${esc(a.name)}</h2><span>${a.questions.length} statements</span></div>
-    ${a.questions.map(([n, t]) => `<fieldset class="q" id="f${n}"><legend><span class="n">Q${n}</span>${esc(t)}</legend>
-      <div class="opts">${SCALE.map(s => `<label class="opt"><input type="radio" name="q${n}" value="${s.value}" required><span>${esc(s.label)}</span></label>`).join('')}</div>
+  const n = AREAS.length;
+  const areas = AREAS.map((a, i) => `<section class="area step" data-step="${i}" aria-labelledby="h-${a.id}">
+    <div class="area-h"><h2 id="h-${a.id}" tabindex="-1">${esc(a.name)}</h2><span>Section ${i + 1} of ${n}</span></div>
+    ${a.questions.map(([q, t]) => `<fieldset class="q" id="f${q}"><legend><span class="n">${DISPLAY_NO.get(q)}</span>${esc(t)}</legend>
+      <div class="opts">${SCALE.map(s => `<label class="opt"><input type="radio" name="q${q}" value="${s.value}" required><span>${esc(s.label)}</span></label>`).join('')}</div>
     </fieldset>`).join('')}
+    <div class="nav">${i > 0 ? '<button class="btn sec" type="button" data-go="-1">Back</button>' : '<span></span>'}${i < n - 1 ? `<button class="btn" type="button" data-go="1">Next: ${esc(AREAS[i + 1].name)}</button>` : '<button class="btn" type="submit">See my results</button>'}</div>
+    <p class="err miss" role="alert" hidden></p>
   </section>`).join('');
   return shell('Wellbeing assessment', `
   <section class="hero"><div class="wrap">
@@ -234,23 +257,26 @@ function takePage(rec, error) {
     <p class="lede">Answer for how things are today. Your answers are saved on this device as you go, so you can finish later.</p>
   </div></section>
   <form id="assess" method="post" action="/assessment/submit" novalidate>
+    <div class="steps-bar"><div class="wrap">
+      <div class="prog"><div class="prog-t" id="pt" aria-live="polite">Getting started</div><div class="track"><div class="fill" id="pf"></div></div></div>
+      <ol class="dots" aria-hidden="true">${AREAS.map((a, i) => `<li data-i="${i}" title="${esc(a.name)}"></li>`).join('')}</ol>
+    </div></div>
     <main class="wrap">${error ? `<p class="err" role="alert">${esc(error)}</p>` : ''}${areas}</main>
-    <div class="bar-wrap"><div class="wrap">
-      <div class="prog"><div class="prog-t" id="pt" aria-live="polite">0 of ${total} answered</div><div class="track"><div class="fill" id="pf"></div></div></div>
-      <button class="btn" type="submit">See my results</button>
-    </div><div class="wrap"><p class="err" id="miss" role="alert" style="display:none;margin:10px 0 0"></p></div></div>
   </form>
   <script>
   (function(){
-    var f=document.getElementById('assess'),total=${total},key='wa_assess_draft';
+    var f=document.getElementById('assess'),key='wa_assess_draft',steps=[].slice.call(f.querySelectorAll('.step')),all=f.querySelectorAll('fieldset.q').length,cur=0;
     var d={};try{d=JSON.parse(localStorage.getItem(key)||'{}')}catch(e){}
-    Object.keys(d).forEach(function(k){var el=f.querySelector('input[name="'+k+'"][value="'+d[k]+'"]');if(el)el.checked=true});
-    function upd(){var n=f.querySelectorAll('input[type=radio]:checked').length;document.getElementById('pt').textContent=n+' of '+total+' answered';document.getElementById('pf').style.width=(n/total*100)+'%'}
-    f.addEventListener('change',function(e){if(e.target.name){d[e.target.name]=e.target.value;try{localStorage.setItem(key,JSON.stringify(d))}catch(x){}var fs=e.target.closest('fieldset');if(fs)fs.classList.remove('missing');}upd()});
-    f.addEventListener('submit',function(e){var miss=[].slice.call(f.querySelectorAll('fieldset.q')).filter(function(fs){return !fs.querySelector('input:checked')});
-      if(miss.length){e.preventDefault();miss.forEach(function(fs){fs.classList.add('missing')});var m=document.getElementById('miss');m.style.display='block';m.textContent=miss.length+(miss.length===1?' statement still needs':' statements still need')+' an answer. The first one is highlighted.';miss[0].scrollIntoView({behavior:'smooth',block:'center'});var i=miss[0].querySelector('input');if(i)i.focus({preventScroll:true});return}
-      try{localStorage.removeItem(key)}catch(x){}});
-    upd();
+    Object.keys(d).forEach(function(k){if(k==='_step')return;var el=f.querySelector('input[name="'+k+'"][value="'+d[k]+'"]');if(el)el.checked=true});
+    function upd(){var n=f.querySelectorAll('input[type=radio]:checked').length,p=Math.round(n/all*100);document.getElementById('pt').textContent=p===100?'All done':p===0?'Getting started':p+'% complete';document.getElementById('pf').style.width=p+'%';
+      [].forEach.call(f.querySelectorAll('.dots li'),function(li,i){var done=!missing(steps[i]).length;li.className=(i===cur?'on ':'')+(done?'done':'')})}
+    function missing(s){return [].slice.call(s.querySelectorAll('fieldset.q')).filter(function(fs){return !fs.querySelector('input:checked')})}
+    function flag(s,miss){miss.forEach(function(fs){fs.classList.add('missing')});var m=s.querySelector('.miss');m.hidden=false;m.textContent=(miss.length===1?'One statement here still needs':'Some statements here still need')+' an answer. The first one is highlighted.';miss[0].scrollIntoView({behavior:'smooth',block:'center'});var i=miss[0].querySelector('input');if(i)i.focus({preventScroll:true})}
+    function show(i){cur=i;steps.forEach(function(s,j){s.hidden=j!==i});d._step=i;try{localStorage.setItem(key,JSON.stringify(d))}catch(x){}upd();window.scrollTo(0,0);var h=steps[i].querySelector('h2');if(h)h.focus({preventScroll:true})}
+    f.addEventListener('click',function(e){var b=e.target.closest('[data-go]');if(!b)return;var go=+b.dataset.go;if(go>0){var miss=missing(steps[cur]);if(miss.length){flag(steps[cur],miss);return}}show(cur+go)});
+    f.addEventListener('change',function(e){if(e.target.name){d[e.target.name]=e.target.value;try{localStorage.setItem(key,JSON.stringify(d))}catch(x){}var fs=e.target.closest('fieldset');if(fs)fs.classList.remove('missing');var m=steps[cur].querySelector('.miss');if(m&&!missing(steps[cur]).length)m.hidden=true}upd()});
+    f.addEventListener('submit',function(e){for(var i=0;i<steps.length;i++){var miss=missing(steps[i]);if(miss.length){e.preventDefault();if(i!==cur)show(i);flag(steps[i],miss);return}}try{localStorage.removeItem(key)}catch(x){}});
+    var start=+d._step||0;if(start<0||start>=steps.length)start=0;show(start);
   })();
   </script>`, true);
 }
@@ -287,6 +313,7 @@ function resultsPage(rec, idx) {
     <div class="horizon" aria-hidden="true"></div>
   </div></section>
   <main class="wrap">
+    ${tabs('results', idx, all.length)}
     ${hist}
     <div class="top2">
       <div class="panel ringbox">
@@ -340,3 +367,47 @@ s.innerHTML=h};
 obs(tb,draw);
 document.querySelectorAll('#leg button').forEach(b=>b.onclick=()=>{const k=b.dataset.k;hidden.has(k)?hidden.delete(k):hidden.add(k);b.classList.toggle('offl',hidden.has(k));b.setAttribute('aria-pressed',String(!hidden.has(k)));draw()})}
 }`;
+
+function tabs(active, idx, total) {
+  const q = idx === total - 1 ? '' : `?attempt=${idx + 1}`;
+  return `<nav class="tabs no-print" aria-label="Your report"><a href="/assessment/results${q}"${active === 'results' ? ' aria-current="page" class="on"' : ''}>Results</a><a href="/assessment/insights${q}"${active === 'insights' ? ' aria-current="page" class="on"' : ''}>Insights</a></nav>`;
+}
+
+function insightsPage(rec, idx) {
+  const all = rec.attempts, at = all[idx], prev = idx > 0 ? all[idx - 1] : null;
+  const ins = buildInsights(at, prev, prev ? shortDate(prev.date) : '');
+  const name = firstName(rec);
+  const hist = all.length > 1 ? `<div class="no-print" style="margin:0 0 16px"><div class="fine" style="margin-bottom:6px">Your assessments</div><div class="hist">${all.map((x, i) => `<a href="/assessment/insights?attempt=${i + 1}"${i === idx ? ' class="on" aria-current="page"' : ''}>${esc(shortDate(x.date))}</a>`).join('')}</div></div>` : '';
+  const item = x => `<li><span class="qn">${x.no}</span><span class="qt">${esc(x.text)}</span><span class="qa">You answered ${esc(x.answer)}</span></li>`;
+  const block = (title, cls, items, note, empty) => {
+    if (!items.length) return `<div class="col ${cls}"><h4>${title}</h4><p class="fine">${empty}</p></div>`;
+    const shown = items.slice(0, 5), rest = items.slice(5);
+    return `<div class="col ${cls}"><h4>${title}</h4>${note ? `<p class="fine">${esc(note)}</p>` : ''}<ul class="ql">${shown.map(item).join('')}</ul>${rest.length ? `<details><summary>Show ${rest.length} more</summary><ul class="ql">${rest.map(item).join('')}</ul></details>` : ''}</div>`;
+  };
+  const areas = ins.areas.map(a => `<section class="panel ia" id="${a.id}">
+    <div class="ia-h"><div><h2 class="ph">${esc(a.name)}</h2><span class="pill ${a.band.key}">${esc(a.band.label)}</span></div>
+      <div class="ia-s"><strong>${fmt(a.percent)}%</strong><span class="fine">${a.points} of ${a.max} points${a.change !== null ? ` · <span class="${a.change > 0 ? 'up' : a.change < 0 ? 'down' : ''}">${a.change > 0 ? '+' : ''}${a.change === 0 ? 'no change' : fmt(a.change) + ' pts'}</span>` : ''}</span></div></div>
+    <p class="about">${esc(a.about)}</p>
+    <div class="cols">
+      ${block('Strengths', 'good', a.strengths, a.strengthNote, 'None of your answers in this area were at the favorable end yet.')}
+      ${block('Needs work', 'work', a.work, a.workNote, 'Every answer in this area was favorable.')}
+    </div>
+    ${a.moved.length ? `<div class="moved"><h4>Biggest changes since last time</h4><ul class="ql">${a.moved.map(x => `<li><span class="qn">${x.no}</span><span class="qt">${esc(x.text)}</span><span class="qa ${x.p > x.was ? 'up' : 'down'}">${x.p > x.was ? 'Improved' : 'Declined'}: now ${esc(x.answer)}</span></li>`).join('')}</ul></div>` : ''}
+  </section>`).join('');
+  return shell('Your wellbeing insights', `
+  <section class="hero"><div class="wrap">
+    <span class="eyebrow"><span class="dot"></span>Wellbeing assessment insights</span>
+    <h1>${name ? `${esc(name)}, what your results are saying` : 'What your results are saying'}</h1>
+    <p class="lede">Based on your assessment completed ${esc(niceDate(at.date))}.</p>
+    <div class="horizon" aria-hidden="true"></div>
+  </div></section>
+  <main class="wrap">
+    ${tabs('insights', idx, all.length)}
+    ${hist}
+    <div class="panel summary"><h2 class="ph" style="margin-bottom:12px">Summary</h2>${ins.paragraphs.map(p => `<p>${esc(p)}</p>`).join('')}</div>
+    <nav class="jump no-print" aria-label="Areas">${ins.areas.map(a => `<a href="#${a.id}">${esc(a.name)} <span>${fmt(a.percent)}%</span></a>`).join('')}</nav>
+    ${areas}
+    <p class="fine" style="margin:8px 0 24px">Strengths are statements where you gave the most favorable answer. Needs work are statements where you gave one of the two least favorable answers. For statements worded negatively, such as "I often feel stressed," disagreeing is the favorable answer.</p>
+    <p class="no-print" style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn sec" type="button" onclick="window.print()">Print or save as PDF</button><a class="btn sec" href="/assessment/results">Back to results</a></p>
+  </main>`, true);
+}
