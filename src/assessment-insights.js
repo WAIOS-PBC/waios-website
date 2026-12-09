@@ -19,11 +19,12 @@ function nearest(avg) {
   return 'below Neutral';
 }
 
+// WAIOS wellbeing levels, the same words used across WAIOS.
+// Thriving 75 and up, Sustaining 50 to 74.99, Struggling below 50.
 export function band(percent) {
-  if (percent >= 85) return { key: 'strong', label: 'A clear strength' };
-  if (percent >= 70) return { key: 'solid', label: 'Solid, with specific gaps' };
-  if (percent >= 55) return { key: 'mixed', label: 'Mixed' };
-  return { key: 'focus', label: 'Needs the most attention' };
+  if (percent >= 75) return { key: 'thriving', label: 'Thriving' };
+  if (percent >= 50) return { key: 'sustaining', label: 'Sustaining' };
+  return { key: 'struggling', label: 'Struggling' };
 }
 
 export function buildInsights(attempt, previous, previousDate) {
@@ -34,36 +35,45 @@ export function buildInsights(attempt, previous, previousDate) {
   let top = 0, low = 0;
   for (const a of AREAS) for (const [n] of a.questions) { const p = pts(n, ans[n]); if (p === 4) top++; if (p <= 1) low++; }
 
+  let fav = 0;
+  for (const a of AREAS) for (const [n] of a.questions) if (pts(n, ans[n]) >= 3) fav++;
+  const ob = band(r.overall);
   const paras = [];
-  paras.push(`Your overall score is ${f(r.overall)}%. On average, your answers landed ${nearest(r.overall / 25)} on the statements that support wellbeing. You gave the most favorable answer on ${top} of the ${total} statements and one of the two least favorable answers on ${low}.`);
+  let open = `Your overall score is ${f(r.overall)}%, which places you in the ${ob.label} range. ${fav} of your ${total} answers were favorable, and ${top} of them were the most favorable answer possible.`;
+  if (ob.key === 'thriving') open += ' Most of your answers point to a life that is working well for you, and that is worth recognizing.';
+  else if (ob.key === 'sustaining') open += ' Your answers lean favorable overall, which gives you a solid foundation to build on.';
+  else open += ' Some parts of life may feel hard right now. That is important to know, and it shows clearly where support can make the biggest difference.';
+  paras.push(open);
 
-  let pattern;
-  if (spread >= 20) pattern = `Your scores range from ${f(lo.percent)}% in ${lo.name} to ${f(hi.percent)}% in ${hi.name}, a spread of ${f(spread)} points. That is an uneven profile: some parts of your life are working very well, while others are holding the overall score down. ${lo.name} has the most room to grow.`;
-  else if (spread >= 10) pattern = `Your scores range from ${f(lo.percent)}% in ${lo.name} to ${f(hi.percent)}% in ${hi.name}. The six areas are reasonably close, with ${hi.name} standing out as a strength and ${lo.name} as the area with the most room to grow.`;
-  else pattern = `Your six areas sit within ${f(spread)} points of each other, from ${f(lo.percent)}% in ${lo.name} to ${f(hi.percent)}% in ${hi.name}. No single area is pulling the overall picture down, so progress is likely to come from specific statements within each area rather than from one area alone.`;
+  const strong = sorted.filter(a => a.percent >= 75).map(a => a.name);
+  const words = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'All six'];
+  let pattern = strong.length > 1 ? `${words[strong.length]} of your six areas ${strong.length === 6 ? 'are' : 'are'} in the Thriving range, led by ${hi.name} at ${f(hi.percent)}%.` : `Your strongest area is ${hi.name}, at ${f(hi.percent)}%.`;
+  pattern = pattern.replace('All six of your six areas are', 'All six of your areas are');
+  if (spread < 10) pattern += ` Your six areas are well balanced, all within ${f(spread)} points of each other, so growth is likely to come from a few specific statements rather than one whole area.`;
+  else pattern += ` ${lo.name}, at ${f(lo.percent)}%, has the most room to grow, which makes it a natural place to focus next.`;
   paras.push(pattern);
 
   if (previous) {
     const d = r2(r.overall - previous.result.overall);
     const ch = r.areas.map((a, i) => ({ name: a.name, d: r2(a.percent - previous.result.areas[i].percent) }));
     const up = ch.filter(c => c.d > 0).sort((a, b) => b.d - a.d), down = ch.filter(c => c.d < 0).sort((a, b) => a.d - b.d);
-    let t = `Compared with your assessment on ${previousDate}, your overall score ${d > 0 ? 'rose' : d < 0 ? 'fell' : 'did not change'}${d !== 0 ? ` by ${f(Math.abs(d))} points` : ''}.`;
-    if (up.length === ch.length) t += ` Every area improved, led by ${list(up.slice(0, 2).map(c => `${c.name} (+${f(c.d)})`))}.`;
+    let t = d > 0 ? `Since your assessment on ${previousDate}, your overall score has risen by ${f(d)} points.` : d < 0 ? `Since your assessment on ${previousDate}, your overall score has dipped by ${f(-d)} points.` : `Your overall score is the same as on ${previousDate}.`;
+    if (up.length === ch.length) t += ` Every area improved, led by ${list(up.slice(0, 2).map(c => `${c.name} (+${f(c.d)})`))}. That is real progress.`;
     else {
-      if (up.length) t += ` ${up.length === 1 ? 'The gain was' : 'The largest gains were'} in ${list(up.slice(0, 2).map(c => `${c.name} (+${f(c.d)})`))}.`;
-      if (down.length) t += ` ${list(down.map(c => `${c.name} (${f(c.d)})`))} ${down.length === 1 ? 'declined' : 'declined'}, which is worth a closer look.`;
+      if (up.length) t += ` ${up.length === 1 ? 'The gain was' : 'The biggest gains were'} in ${list(up.slice(0, 2).map(c => `${c.name} (+${f(c.d)})`))}.`;
+      if (down.length) t += ` ${list(down.map(c => `${c.name} (${f(c.d)})`))} dipped, which is worth exploring together.`;
     }
     paras.push(t);
   } else {
-    paras.push('This is your first assessment, so it is your baseline. Taking it again after a few months will show which changes are taking hold and where.');
+    paras.push('This is your first assessment, so it becomes your starting point. Taking it again in a few months will show how things are changing in each area.');
   }
-  paras.push('The sections below show exactly where each score comes from. Statements listed as strengths are where your answers were most favorable. Statements listed as needing work are where they were least favorable, and they are the most direct starting points for change.');
+  paras.push('Below, each area shows what is going well and where there is room to grow. A few specific statements under room to grow are a practical place to start.');
 
   const areas = AREAS.map((a, i) => {
     const s = r.areas[i];
     const items = a.questions.map(([n, text]) => ({ no: DISPLAY_NO.get(n), text, answer: LABEL[ans[n]], p: pts(n, ans[n]), was: prevAns ? pts(n, prevAns[n]) : null }));
     let strengths = items.filter(x => x.p === 4), strengthNote = '';
-    if (strengths.length === 0) { strengths = items.filter(x => x.p === 3); strengthNote = 'No statements here received the most favorable answer, so these are your most favorable ones.'; }
+    if (strengths.length === 0) { strengths = items.filter(x => x.p === 3); strengthNote = 'These are your most favorable answers in this area.'; }
     let work = items.filter(x => x.p <= 1).sort((x, y) => x.p - y.p), workNote = '';
     if (work.length === 0) { work = items.filter(x => x.p === 2); workNote = work.length ? 'None of your answers here were unfavorable. These neutral answers are where there is still room to grow.' : ''; }
     const moved = prevAns ? items.filter(x => Math.abs(x.p - x.was) >= 2).sort((x, y) => (y.p - y.was) - (x.p - x.was)) : [];
