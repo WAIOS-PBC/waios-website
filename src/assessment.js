@@ -54,18 +54,29 @@ export async function handleAssessment(request, env, notify) {
     const result = score(answers);
     if (!result) return html(takePage(rec, 'Answer every statement before you see your results.'), 400);
     const date = new Date().toISOString();
-    rec.attempts.push({ date, answers, result });
+    const share = form.get('share') === 'yes';
+    rec.attempts.push({ date, answers, result, sharedWithCoach: share, sharedAt: share ? date : null });
     await env.CLIENTS.put('assess:' + id, JSON.stringify(rec));
     if (notify) {
-      const body = [
-        `${rec.name || 'A client'} completed the wellbeing assessment.`, '',
-        `Overall: ${fmt(result.overall)}%`,
-        ...result.areas.map(a => `${a.name}: ${fmt(a.percent)}% (${a.points} of ${a.max})`), '',
-        `Completed: ${date}`, `Attempt: ${rec.attempts.length}`
-      ].join('\n');
-      await notify(`Wellbeing assessment: ${rec.name || 'client'}`, body).catch(() => {});
+      const who = rec.name || 'A client';
+      const body = share ? scoreEmail(who, result, date, rec.attempts.length, 'gave you permission to review their results.')
+        : `${who} completed the wellbeing assessment and has not shared their results yet.\n\nCompleted: ${date}\nAttempt: ${rec.attempts.length}\n\nThey can share later from their results page.`;
+      await notify(`Wellbeing assessment: ${rec.name || 'client'}${share ? '' : ' (not shared)'}`, body).catch(() => {});
     }
     return redirect('/individual-assessment/results');
+  }
+
+  if (sub === 'share' && request.method === 'POST') {
+    const form = await request.formData().catch(() => null);
+    const which = Number(form && form.get('attempt'));
+    const idx = Number.isInteger(which) && which >= 1 && which <= rec.attempts.length ? which - 1 : rec.attempts.length - 1;
+    const at = rec.attempts[idx];
+    if (at && at.sharedWithCoach === false) {
+      at.sharedWithCoach = true; at.sharedAt = new Date().toISOString();
+      await env.CLIENTS.put('assess:' + id, JSON.stringify(rec));
+      if (notify) await notify(`Wellbeing assessment: ${rec.name || 'client'} shared results`, scoreEmail(rec.name || 'A client', at.result, at.date, idx + 1, 'has now given you permission to review these results.')).catch(() => {});
+    }
+    return redirect('/individual-assessment/results' + (idx === rec.attempts.length - 1 ? '' : '?attempt=' + (idx + 1)));
   }
 
   if (sub === 'take') return html(takePage(rec, ''), 200);
@@ -83,6 +94,14 @@ export async function handleAssessment(request, env, notify) {
   }
   return notFound();
 }
+
+function scoreEmail(who, result, date, n, line) {
+  return [`${who} completed the wellbeing assessment and ${line}`, '',
+    `Overall: ${fmt(result.overall)}%`,
+    ...result.areas.map(a => `${a.name}: ${fmt(a.percent)}% (${a.points} of ${a.max})`), '',
+    `Completed: ${date}`, `Attempt: ${n}`].join('\n');
+}
+function coachName(rec) { return rec.coach || 'Danielle Posa'; }
 
 // ---------- access ----------
 function normalizeCode(c) { return c.toUpperCase().replace(/[\s-]+/g, ''); }
@@ -163,7 +182,9 @@ fieldset.q.missing .opts .opt span{border-color:#EF6F6C}
 .steps-bar{position:sticky;top:65px;z-index:4;background:#FAF8F4;border-bottom:1px solid #E6E2DA;padding:12px 0;margin-bottom:22px}
 .steps-bar .wrap{display:flex;align-items:center;gap:20px;justify-content:space-between}
 .dots{display:flex;gap:8px;list-style:none;margin:0;padding:0}.dots li{width:12px;height:12px;border-radius:50%;background:#E6E2DA}.dots li.done{background:#15283F}.dots li.on{box-shadow:0 0 0 3px #F7C948}
-.nav{display:flex;justify-content:space-between;gap:12px;margin:24px 0 8px}.step .miss{margin-top:10px}.area-h h2:focus{outline:none}
+.nav{display:flex;justify-content:space-between;gap:12px;margin:24px 0 8px}
+.sharebox{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:#fff;border:1px solid #E6E2DA;border-radius:12px;padding:14px 18px;margin:0 0 18px}
+.consent{display:flex;gap:12px;align-items:flex-start;background:#fff;border:1.5px solid #D5DCE3;border-radius:12px;padding:16px 18px;margin:18px 0 10px;cursor:pointer;font-weight:500;color:#15283F}.consent input{width:22px;height:22px;margin:1px 0 0;flex:none;accent-color:#15283F}.step .miss{margin-top:10px}.area-h h2:focus{outline:none}
 .prog{flex:1;min-width:160px}.prog-t{font-size:.85rem;color:#5C7285;margin-bottom:6px}
 .track{height:8px;border-radius:4px;background:#E6E2DA;overflow:hidden}.fill{height:100%;background:#15283F;border-radius:4px;width:0}
 .top2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:20px;align-items:stretch}.top2 .panel{margin-bottom:20px}
@@ -247,9 +268,16 @@ function takePage(rec, error) {
     ${a.questions.map(([q, t]) => `<fieldset class="q" id="f${q}"><legend><span class="n">${DISPLAY_NO.get(q)}</span>${esc(t)}</legend>
       <div class="opts">${SCALE.map(s => `<label class="opt"><input type="radio" name="q${q}" value="${s.value}" required><span>${esc(s.label)}</span></label>`).join('')}</div>
     </fieldset>`).join('')}
-    <div class="nav">${i > 0 ? '<button class="btn sec" type="button" data-go="-1">Back</button>' : '<span></span>'}${i < n - 1 ? `<button class="btn" type="button" data-go="1">Next: ${esc(AREAS[i + 1].name)}</button>` : '<button class="btn" type="submit">See my results</button>'}</div>
+    <div class="nav">${i > 0 ? '<button class="btn sec" type="button" data-go="-1">Back</button>' : '<span></span>'}${i < n - 1 ? `<button class="btn" type="button" data-go="1">Next: ${esc(AREAS[i + 1].name)}</button>` : '<button class="btn" type="button" data-go="1">Review and submit</button>'}</div>
     <p class="err miss" role="alert" hidden></p>
-  </section>`).join('');
+  </section>`).join('') + `<section class="area step final" data-step="${n}" aria-labelledby="h-final">
+    <div class="area-h"><h2 id="h-final" tabindex="-1">Submit your assessment</h2><span>Last step</span></div>
+    <p style="margin-top:14px">You have answered every statement. Thank you for taking the time to reflect so honestly.</p>
+    <label class="consent"><input type="checkbox" name="share" value="yes"><span>I give ${esc(coachName(rec))} permission to review my results and answers.</span></label>
+    <p class="fine">If you leave this unchecked, your results are still saved and only you can see them. You can share them later from your results page.</p>
+    <div class="nav"><button class="btn sec" type="button" data-go="-1">Back</button><button class="btn" type="submit">Submit my assessment</button></div>
+    <p class="err miss" role="alert" hidden></p>
+  </section>`;
   return shell('Wellbeing assessment', `
   <section class="hero"><div class="wrap">
     <span class="eyebrow"><span class="dot"></span>Wellbeing assessment</span>
@@ -315,6 +343,7 @@ function resultsPage(rec, idx) {
   <main class="wrap">
     ${tabs('results', idx, all.length)}
     ${hist}
+    ${at.sharedWithCoach === true ? `<p class="fine no-print" style="margin:-4px 0 16px">Shared with ${esc(coachName(rec))} on ${esc(niceDate(at.sharedAt || at.date))}.</p>` : at.sharedWithCoach === false ? `<form class="sharebox no-print" method="post" action="/individual-assessment/share"><input type="hidden" name="attempt" value="${idx + 1}"><span>These results are private to you. Would you like ${esc(coachName(rec))} to review them?</span><button class="btn sec" type="submit">Share with ${esc(coachName(rec).split(' ')[0])}</button></form>` : ''}
     <div class="top2">
       <div class="panel ringbox">
         <svg class="ring" viewBox="0 0 190 190" role="img" aria-label="Overall score ${fmt(r.overall)} percent">

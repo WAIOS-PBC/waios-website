@@ -10,7 +10,8 @@ Clients take the wellbeing assessment at `waios.com/individual-assessment` with 
 - **Results page:** overall score ring, a six-area wellbeing wheel (with the previous assessment as a dashed line), area bars with the change since last time, and, once there are two or more assessments, a progress chart and a first-to-latest change table.
 - **Levels (same words as across WAIOS):** Thriving 75% and up, Sustaining 50% to 74%, Struggling below 50%, shown for the overall score and each area.
 - **Insights page:** a short, encouraging written summary worked out from the answers (overall level, spread between areas, change since the last assessment), then for each area the statements that are strengths (most favorable answer) and the ones that need work (one of the two least favorable answers), plus the statements that moved the most since last time.
-- **Notification:** when a client finishes, Danielle gets an email with their scores.
+- **Submit and permission:** after the last area, clients see a "Submit your assessment" step with a checkbox giving their coach (Danielle Posa unless the entry sets "coach") permission to review their results. Without it, results stay private to the client, and they can share later from their results page.
+- **Notification:** when a client finishes, Danielle gets an email. It includes their scores only if they gave permission.
 
 Nothing about a client lives in this public repository. Each client is one entry in the `CLIENTS` KV namespace, under `assess:<hash of their code>`, and only a hash of the code is stored. It uses the same `CLIENT_COOKIE_SECRET` as the private client pages, so there is no extra setup.
 
