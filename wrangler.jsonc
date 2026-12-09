@@ -11,7 +11,9 @@
   // Form submissions are emailed to these verified Email Routing addresses
   // (Danielle, plus a copy to Jen).
   "send_email": [
-    { "name": "LEADS", "allowed_destination_addresses": ["dposa@globalwellbeinggroup.com", "jen@jennifer-moss.com"] }
+    { "name": "LEADS", "allowed_destination_addresses": ["dposa@globalwellbeinggroup.com", "jen@jennifer-moss.com"] },
+    // Wellbeing assessment emails to clients (password resets, "your results are ready").
+    { "name": "MAILER", "allowed_sender_addresses": ["assessment@waios.com"] }
   ],
   "observability": { "enabled": true },
   // Private client pages (/clients/<slug>). See tools/clients/README.md.

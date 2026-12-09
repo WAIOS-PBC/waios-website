@@ -1,9 +1,9 @@
 # Wellbeing assessment
 
-Clients take the wellbeing assessment at `waios.com/individual-assessment` with a personal access code. Their results are saved, and they can sign back in with the same code anytime to see them, print them, or take the assessment again (every attempt is kept, with the date).
+Clients take the wellbeing assessment at `waios.com/individual-assessment`. Each client gets a one-time invitation code; on first sign-in they create their own login (email and password), and after that the code no longer works. Forgotten passwords are reset by an emailed link (valid one hour), and clients get an email with a link to their results each time they submit (no scores in the email). Emails come from assessment@waios.com through Cloudflare Email Sending (the MAILER binding), with replies going to Danielle. Their results are saved, and they can sign back in with the same code anytime to see them, print them, or take the assessment again (every attempt is kept, with the date).
 
 - **Questions:** 103 statements, word for word from the original assessment, in six areas: Life Evaluation, Work, Relationships, Money, Body, Community. They live in `src/assessment-questions.js`. Clients see them numbered 1 to 103, one area per page, with a progress bar that shows only how far along they are (no statement counts). Answers are stored under the original numbers (Q2 to Q104) so past spreadsheets line up.
-- **Scale:** Strongly agree 4, Agree 3, Neutral 2, Disagree 1, Strongly disagree 0.
+- **Scale:** shown left to right from Strongly disagree to Strongly agree; scored Strongly agree 4, Agree 3, Neutral 2, Disagree 1, Strongly disagree 0.
 - **Reverse-scored (21):** Q4, 10, 11, 24, 42, 43, 46, 48, 49, 50, 58, 61, 63, 65, 66, 72, 74, 76, 81, 85, 96. For these, Strongly disagree earns 4.
 - **Area score:** points earned divided by the maximum (4 x statements in the area).
 - **Overall score:** all points earned divided by all possible points (412), pooled across the six areas, matching the original reports.

@@ -31,4 +31,4 @@ console.log(`\nReady for ${name}.\n\nCheck the code is not already in use (this 
 console.log(`  npx wrangler kv key get --binding=CLIENTS --remote assess:${id}`);
 console.log(`\nThen upload:`);
 console.log(`  npx wrangler kv key put --binding=CLIENTS --remote assess:${id} --path="${out}"`);
-console.log(`\nSend them: https://waios.com/individual-assessment  (code: ${code})\n`);
+console.log(`\nSend them: https://waios.com/individual-assessment  (invitation code: ${code}; they create their own password the first time)\n`);
