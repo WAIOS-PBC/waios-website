@@ -155,7 +155,13 @@ export const AREAS = [
 
 export const ALL_QUESTIONS = AREAS.flatMap(a => a.questions.map(([n]) => n));
 
-const round2 = (x) => Math.round(x * 100) / 100;
+// Two decimals, with an exact half rounded to the even digit (90.625 -> 90.62),
+// which is how the original assessment reports rounded.
+function round2(x) {
+  const y = x * 100, f = Math.floor(y), d = y - f;
+  const r = Math.abs(d - 0.5) < 1e-9 ? (f % 2 === 0 ? f : f + 1) : Math.round(y);
+  return r / 100;
+}
 
 // answers: { [questionNumber]: 0..4 } where 4 = Strongly agree, as chosen.
 // Returns null if any answer is missing or out of range.
