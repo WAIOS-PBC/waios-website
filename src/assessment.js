@@ -1,10 +1,13 @@
 // Private wellbeing assessment at /individual-assessment
 //
-// Each client gets a personal access code. With it they take the assessment,
-// and can come back any time with the same code to see their results.
+// Each client gets a one-time invitation code. On first sign-in they create a
+// login (email and password); after that the code no longer works and they
+// sign in with email and password. Forgotten passwords get an emailed link.
 // Nothing about a client lives in this (public) repository:
 //   - CLIENTS (KV): one entry per client under "assess:<hash of code>"
-//     { name, email?, active, created, attempts: [{ date, answers, result }] }
+//     { name, email?, pw?, active, created, attempts: [{ date, answers, result, sharedWithCoach }] }
+//   - CLIENTS (KV): "login:<email>" points to that entry; "reset:<token>" lasts one hour
+//   - MAILER (send_email): password reset and "your results are ready" emails
 //   - CLIENT_COOKIE_SECRET: signs the "signed in" cookie (same secret as client pages)
 // Add a client with: node tools/assessment/add-participant.mjs "Name" "ACCESS-CODE"
 
@@ -12,6 +15,8 @@ import { AREAS, SCALE, DISPLAY_NO, score } from './assessment-questions.js';
 import { buildInsights, band } from './assessment-insights.js';
 
 const COOKIE = 'wa_assess';
+const MAIL_FROM = 'assessment@waios.com';
+const MAIL_REPLY_TO = 'dposa@globalwellbeinggroup.com';
 const COOKIE_DAYS = 30;
 const enc = new TextEncoder();
 
@@ -19,19 +24,68 @@ export async function handleAssessment(request, env, notify) {
   const url = new URL(request.url);
   const sub = url.pathname.replace(/^\/individual-assessment\/?/, '').replace(/\/$/, '');
   if (!env.CLIENTS || !env.CLIENT_COOKIE_SECRET) return notFound();
+  const post = request.method === 'POST';
+  const slow = () => new Promise(r => setTimeout(r, 400)); // slows down guessing
 
-  if (sub === 'unlock' && request.method === 'POST') {
+  // First visit: the invitation code works once, until the client creates a password.
+  if (sub === 'unlock' && post) {
     const form = await request.formData().catch(() => null);
     const code = normalizeCode(String((form && form.get('code')) || ''));
-    await new Promise(r => setTimeout(r, 400)); // slow down guessing
+    await slow();
     if (code.length >= 10) {
       const id = await sha256Hex(code);
       const rec = await env.CLIENTS.get('assess:' + id, 'json');
       if (rec && rec.active !== false) {
-        return redirect('/individual-assessment', await makeCookie(env, id));
+        if (rec.pw) return html(gatePage({ codeUsed: true }), 401);
+        return redirect('/individual-assessment/setup', await makeCookie(env, id));
       }
     }
-    return html(gatePage(true), 401);
+    return html(gatePage({ codeError: true }), 401);
+  }
+
+  if (sub === 'login' && post) {
+    const form = await request.formData().catch(() => null);
+    const email = normEmail(form && form.get('email'));
+    const password = String((form && form.get('password')) || '');
+    await slow();
+    const id = email ? await env.CLIENTS.get('login:' + email) : null;
+    const rec = id ? await env.CLIENTS.get('assess:' + id, 'json') : null;
+    if (rec && rec.active !== false && rec.pw && await checkPassword(password, rec.pw)) {
+      return redirect('/individual-assessment', await makeCookie(env, id));
+    }
+    return html(gatePage({ loginError: true, email }), 401);
+  }
+
+  if (sub === 'forgot') {
+    if (!post) return html(forgotPage(false), 200);
+    const form = await request.formData().catch(() => null);
+    const email = normEmail(form && form.get('email'));
+    await slow();
+    const id = email ? await env.CLIENTS.get('login:' + email) : null;
+    if (id && env.MAILER) {
+      const token = randomToken();
+      await env.CLIENTS.put('reset:' + token, id, { expirationTtl: 3600 });
+      const link = `${url.origin}/individual-assessment/reset?t=${token}`;
+      await sendMail(env, email, 'Reset your wellbeing assessment password',
+        `Hi,\n\nSomeone asked to reset the password for your wellbeing assessment. To choose a new password, open this link within the next hour:\n\n${link}\n\nIf you did not ask for this, you can ignore this email and your password will stay the same.`,
+        mailHtml('Reset your password', 'Someone asked to reset the password for your wellbeing assessment. To choose a new password, use the button below within the next hour.', link, 'Choose a new password', 'If you did not ask for this, you can ignore this email and your password will stay the same.')).catch(() => {});
+    }
+    return html(forgotPage(true), 200);
+  }
+
+  if (sub === 'reset') {
+    const form = post ? await request.formData().catch(() => null) : null;
+    const token = String((post ? form && form.get('t') : url.searchParams.get('t')) || '').replace(/[^a-f0-9]/g, '');
+    const id = token ? await env.CLIENTS.get('reset:' + token) : null;
+    const rec = id ? await env.CLIENTS.get('assess:' + id, 'json') : null;
+    if (!rec) return html(resetPage('', 'That link has expired or was already used. Ask for a new one below.', true), 400);
+    if (!post) return html(resetPage(token, ''), 200);
+    const err = passwordProblem(form.get('password'), form.get('confirm'));
+    if (err) return html(resetPage(token, err), 400);
+    rec.pw = await hashPassword(String(form.get('password')));
+    await env.CLIENTS.put('assess:' + id, JSON.stringify(rec));
+    await env.CLIENTS.delete('reset:' + token);
+    return redirect('/individual-assessment', await makeCookie(env, id));
   }
 
   if (sub === 'signout') return redirect('/individual-assessment', `${COOKIE}=; Path=/individual-assessment; Max-Age=0; HttpOnly; Secure; SameSite=Lax`);
@@ -40,9 +94,29 @@ export async function handleAssessment(request, env, notify) {
   const rec = id ? await env.CLIENTS.get('assess:' + id, 'json') : null;
   if (!rec || rec.active === false) {
     if (sub) return redirect('/individual-assessment');
-    return html(gatePage(false), 200);
+    return html(gatePage({}), 200);
   }
   rec.attempts = rec.attempts || [];
+
+  // Signed in with the invitation code: create the login before anything else.
+  if (!rec.pw) {
+    if (sub === 'setup' && post) {
+      const form = await request.formData().catch(() => null);
+      const email = normEmail(form && form.get('email'));
+      let err = !email ? 'Enter a valid email address.' : passwordProblem(form.get('password'), form.get('confirm'));
+      if (!err) {
+        const taken = await env.CLIENTS.get('login:' + email);
+        if (taken && taken !== id) err = 'That email is already used for another account. Use a different email, or ask your coach for help.';
+      }
+      if (err) return html(setupPage(rec, err, email), 400);
+      rec.email = email; rec.pw = await hashPassword(String(form.get('password'))); rec.setupAt = new Date().toISOString();
+      await env.CLIENTS.put('login:' + email, id);
+      await env.CLIENTS.put('assess:' + id, JSON.stringify(rec));
+      return redirect('/individual-assessment');
+    }
+    return sub === 'setup' ? html(setupPage(rec, '', rec.email || ''), 200) : redirect('/individual-assessment/setup');
+  }
+  if (sub === 'setup') return redirect('/individual-assessment');
 
   if (sub === 'submit' && request.method === 'POST') {
     const form = await request.formData().catch(() => null);
@@ -62,6 +136,13 @@ export async function handleAssessment(request, env, notify) {
       const body = share ? scoreEmail(who, result, date, rec.attempts.length, 'gave you permission to review their results.')
         : `${who} completed the wellbeing assessment and has not shared their results yet.\n\nCompleted: ${date}\nAttempt: ${rec.attempts.length}\n\nThey can share later from their results page.`;
       await notify(`Wellbeing assessment: ${rec.name || 'client'}${share ? '' : ' (not shared)'}`, body).catch(() => {});
+    }
+    if (rec.email && env.MAILER) {
+      const link = `${url.origin}/individual-assessment/results`;
+      const first = firstName(rec);
+      await sendMail(env, rec.email, 'Your wellbeing assessment results are ready',
+        `Hi${first ? ' ' + first : ''},\n\nThank you for completing your wellbeing assessment. Your results and insights are ready:\n\n${link}\n\nSign in with your email and password to see them. You can come back anytime to see how your results change over time.`,
+        mailHtml(`Your results are ready${first ? ', ' + first : ''}`, 'Thank you for completing your wellbeing assessment. Your results and insights are ready whenever you are.', link, 'See my results', 'Sign in with your email and password to see them. You can come back anytime to see how your results change over time.')).catch(() => {});
     }
     return redirect('/individual-assessment/results');
   }
@@ -102,6 +183,47 @@ function scoreEmail(who, result, date, n, line) {
     `Completed: ${date}`, `Attempt: ${n}`].join('\n');
 }
 function coachName(rec) { return rec.coach || 'Danielle Posa'; }
+
+// ---------- accounts and email ----------
+function normEmail(v) { const e = String(v || '').trim().toLowerCase(); return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) && e.length <= 200 ? e : ''; }
+function passwordProblem(p, c) {
+  p = String(p || ''); c = String(c || '');
+  if (p.length < 8) return 'Use at least 8 characters for your password.';
+  if (p.length > 200) return 'That password is too long.';
+  if (p !== c) return 'The two passwords did not match. Try again.';
+  return '';
+}
+const b64 = u => { let s = ''; for (const x of u) s += String.fromCharCode(x); return btoa(s); };
+const unb64 = s => Uint8Array.from(atob(s), ch => ch.charCodeAt(0));
+async function pbkdf2(password, salt, iter) {
+  const key = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveBits']);
+  return new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: iter }, key, 256));
+}
+async function hashPassword(password) {
+  const salt = crypto.getRandomValues(new Uint8Array(16)), iter = 100000;
+  return { alg: 'pbkdf2-sha256', iter, salt: b64(salt), hash: b64(await pbkdf2(password, salt, iter)) };
+}
+async function checkPassword(password, pw) {
+  if (!pw || !pw.salt || !pw.hash) return false;
+  return timingSafeEqual(b64(await pbkdf2(String(password), unb64(pw.salt), pw.iter || 100000)), pw.hash);
+}
+function randomToken() { return [...crypto.getRandomValues(new Uint8Array(24))].map(b => b.toString(16).padStart(2, '0')).join(''); }
+async function sendMail(env, to, subject, text, htmlBody) {
+  if (!env.MAILER) return;
+  await env.MAILER.send({ to, from: { email: MAIL_FROM, name: 'Wellbeing Assessment' }, replyTo: MAIL_REPLY_TO, subject, text, html: htmlBody });
+}
+function mailHtml(title, intro, link, button, outro) {
+  return `<!doctype html><html><body style="margin:0;background:#FAF8F4;font-family:Helvetica,Arial,sans-serif;color:#2E3A45">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 16px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#fff;border:1px solid #E6E2DA;border-radius:14px">
+<tr><td style="padding:30px 32px">
+<div style="height:5px;width:90px;border-radius:3px;background:#F7C948;background:linear-gradient(90deg,#F7C948,#EF6F6C);margin-bottom:22px"></div>
+<h1 style="font-size:22px;line-height:1.25;color:#15283F;margin:0 0 14px">${esc(title)}</h1>
+<p style="font-size:16px;line-height:1.6;margin:0 0 22px">${esc(intro)}</p>
+<a href="${esc(link)}" style="display:inline-block;background:#EF6F6C;color:#15283F;font-weight:bold;text-decoration:none;padding:12px 22px;border-radius:10px">${esc(button)}</a>
+<p style="font-size:14px;line-height:1.6;color:#5C7285;margin:22px 0 0">${esc(outro)}</p>
+</td></tr></table></td></tr></table></body></html>`;
+}
 
 // ---------- access ----------
 function normalizeCode(c) { return c.toUpperCase().replace(/[\s-]+/g, ''); }
@@ -166,7 +288,8 @@ a{color:#15283F}h1,h2,h3{color:#15283F;line-height:1.2;margin:0}p{margin:0 0 10p
 .gate{min-height:calc(100vh - 65px);display:flex;align-items:center;justify-content:center;padding:40px 20px}
 .card{background:#fff;border:1px solid #E6E2DA;border-radius:20px;padding:34px 32px;max-width:440px;width:100%;text-align:center;display:grid;gap:14px;justify-items:center}
 .card h1{font-size:1.6rem}.card label{font-size:.85rem;font-weight:600;color:#15283F;justify-self:start}
-.card input{width:100%;font:inherit;font-size:1.1rem;letter-spacing:.08em;text-align:center;padding:12px 14px;border:1.5px solid #A3B3C2;border-radius:10px;text-transform:uppercase}
+.card input{width:100%;font:inherit;font-size:16px;padding:12px 14px;border:1.5px solid #A3B3C2;border-radius:10px;background:#fff;color:#2E3A45}.card input.code{font-size:1.1rem;letter-spacing:.08em;text-align:center;text-transform:uppercase}
+.stack{display:grid;gap:18px;max-width:440px;width:100%}.card.slim{padding:24px 28px;gap:10px}.card.slim h2{font-size:1.2rem}.card a.fine{color:#5C7285}
 .card .btn{width:100%}
 .err{color:#9B2C2C;background:#FDECEC;border-radius:8px;padding:10px 14px;font-size:.92rem}
 .fine{font-size:.84rem;color:#5C7285}
@@ -227,19 +350,79 @@ function shell(title, body, signedIn) {
 <style>${CSS}</style></head><body>
 <header class="top"><div class="wrap"><a class="mark" href="/">waios</a>${signedIn ? '<a class="out" href="/individual-assessment/signout">Sign out</a>' : ''}</div></header>
 ${body}
-<footer><div class="wrap">WAIOS, P.B.C. Your answers are private and visible only with your access code.</div></footer></body></html>`;
+<footer><div class="wrap">WAIOS, P.B.C. Your answers are private to you and anyone you choose to share them with.</div></footer></body></html>`;
 }
 
-function gatePage(error) {
-  return shell('Wellbeing assessment', `<main class="gate"><form class="card" method="post" action="/individual-assessment/unlock">
+function gatePage(o) {
+  return shell('Wellbeing assessment', `<main class="gate"><div class="stack">
+  <form class="card" method="post" action="/individual-assessment/login">
     <span class="eyebrow"><span class="dot"></span>Wellbeing assessment</span>
-    <h1>Welcome</h1>
-    <p>Enter your personal access code to take your assessment or see your results.</p>
-    ${error ? '<p class="err" role="alert">That code did not work. Check it and try again.</p>' : ''}
-    <label for="code">Access code</label>
-    <input id="code" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" required ${error ? 'aria-invalid="true"' : ''} autofocus>
-    <button class="btn" type="submit">Continue</button>
-    <p class="fine">Need your code? Ask the person who invited you.</p>
+    <h1>Welcome back</h1>
+    <p>Sign in to take your assessment or see your results.</p>
+    ${o.loginError ? '<p class="err" role="alert">That email and password did not match. Try again, or reset your password.</p>' : ''}
+    ${o.codeUsed ? '<p class="err" role="alert">That invitation code has already been used. Sign in with your email and password.</p>' : ''}
+    <label for="email">Email</label>
+    <input id="email" name="email" type="email" autocomplete="email" value="${esc(o.email || '')}" required>
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" autocomplete="current-password" required>
+    <button class="btn" type="submit">Sign in</button>
+    <a class="fine" href="/individual-assessment/forgot">Forgot your password?</a>
+  </form>
+  <form class="card slim" method="post" action="/individual-assessment/unlock">
+    <h2>First time here?</h2>
+    <p>Enter the invitation code you were sent. You will then create your own password.</p>
+    ${o.codeError ? '<p class="err" role="alert">That code did not work. Check it and try again.</p>' : ''}
+    <label for="code">Invitation code</label>
+    <input id="code" name="code" class="code" autocomplete="off" autocapitalize="characters" spellcheck="false" required ${o.codeError ? 'aria-invalid="true" autofocus' : ''}>
+    <button class="btn sec" type="submit">Continue</button>
+  </form>
+  </div></main>`, false);
+}
+
+function setupPage(rec, error, email) {
+  const name = firstName(rec);
+  return shell('Create your login', `<main class="gate"><form class="card" method="post" action="/individual-assessment/setup">
+    <span class="eyebrow"><span class="dot"></span>Wellbeing assessment</span>
+    <h1>${name ? `Welcome, ${esc(name)}` : 'Welcome'}</h1>
+    <p>Create your login. From now on, you will sign in with your email and password, and your invitation code will no longer be needed.</p>
+    ${error ? `<p class="err" role="alert">${esc(error)}</p>` : ''}
+    <label for="email">Email</label>
+    <input id="email" name="email" type="email" autocomplete="email" value="${esc(email || '')}" required>
+    <label for="password">Create a password</label>
+    <input id="password" name="password" type="password" autocomplete="new-password" minlength="8" required>
+    <label for="confirm">Type it again</label>
+    <input id="confirm" name="confirm" type="password" autocomplete="new-password" minlength="8" required>
+    <p class="fine" style="justify-self:start;text-align:left;margin:0">At least 8 characters.</p>
+    <button class="btn" type="submit">Create my login</button>
+  </form></main>`, true);
+}
+
+function forgotPage(sent) {
+  return shell('Reset your password', `<main class="gate"><form class="card" method="post" action="/individual-assessment/forgot">
+    <span class="eyebrow"><span class="dot"></span>Wellbeing assessment</span>
+    <h1>Reset your password</h1>
+    ${sent ? '<p role="status">If that email has an account, we just sent it a link to choose a new password. The link works for one hour. Check your spam folder if you do not see it.</p><a class="btn sec" href="/individual-assessment">Back to sign in</a>' : `
+    <p>Enter the email you use to sign in, and we will send you a link to choose a new password.</p>
+    <label for="email">Email</label>
+    <input id="email" name="email" type="email" autocomplete="email" required autofocus>
+    <button class="btn" type="submit">Send me a link</button>
+    <a class="fine" href="/individual-assessment">Back to sign in</a>`}
+  </form></main>`, false);
+}
+
+function resetPage(token, error, expired) {
+  return shell('Choose a new password', `<main class="gate"><form class="card" method="post" action="/individual-assessment/reset">
+    <span class="eyebrow"><span class="dot"></span>Wellbeing assessment</span>
+    <h1>Choose a new password</h1>
+    ${error ? `<p class="err" role="alert">${esc(error)}</p>` : ''}
+    ${expired ? '<a class="btn" href="/individual-assessment/forgot">Send a new link</a>' : `
+    <input type="hidden" name="t" value="${esc(token)}">
+    <label for="password">New password</label>
+    <input id="password" name="password" type="password" autocomplete="new-password" minlength="8" required autofocus>
+    <label for="confirm">Type it again</label>
+    <input id="confirm" name="confirm" type="password" autocomplete="new-password" minlength="8" required>
+    <p class="fine" style="justify-self:start;text-align:left;margin:0">At least 8 characters.</p>
+    <button class="btn" type="submit">Save and sign in</button>`}
   </form></main>`, false);
 }
 
@@ -266,7 +449,7 @@ function takePage(rec, error) {
   const areas = AREAS.map((a, i) => `<section class="area step" data-step="${i}" aria-labelledby="h-${a.id}">
     <div class="area-h"><h2 id="h-${a.id}" tabindex="-1">${esc(a.name)}</h2><span>Section ${i + 1} of ${n}</span></div>
     ${a.questions.map(([q, t]) => `<fieldset class="q" id="f${q}"><legend><span class="n">${DISPLAY_NO.get(q)}</span>${esc(t)}</legend>
-      <div class="opts">${SCALE.map(s => `<label class="opt"><input type="radio" name="q${q}" value="${s.value}" required><span>${esc(s.label)}</span></label>`).join('')}</div>
+      <div class="opts">${[...SCALE].reverse().map(s => `<label class="opt"><input type="radio" name="q${q}" value="${s.value}" required><span>${esc(s.label)}</span></label>`).join('')}</div>
     </fieldset>`).join('')}
     <div class="nav">${i > 0 ? '<button class="btn sec" type="button" data-go="-1">Back</button>' : '<span></span>'}${i < n - 1 ? `<button class="btn" type="button" data-go="1">Next: ${esc(AREAS[i + 1].name)}</button>` : '<button class="btn" type="button" data-go="1">Review and submit</button>'}</div>
     <p class="err miss" role="alert" hidden></p>
