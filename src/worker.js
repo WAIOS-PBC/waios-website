@@ -128,7 +128,9 @@ export default {
     const url = new URL(request.url);
     if (url.pathname === '/api/lead') return handleLead(request, env);
     if (url.pathname === '/clients' || url.pathname.startsWith('/clients/')) return handleClients(request, env);
-    if (url.pathname === '/assessment' || url.pathname.startsWith('/assessment/')) return handleAssessment(request, env, (subject, body) => notifyFounders(env, subject, body));
+    if (url.pathname === '/individual-assessment' || url.pathname.startsWith('/individual-assessment/')) return handleAssessment(request, env, (subject, body) => notifyFounders(env, subject, body));
+    // the assessment's first address; send anyone with an old link to the new one
+    if (url.pathname === '/assessment' || url.pathname.startsWith('/assessment/')) return Response.redirect(url.origin + '/individual-assessment' + url.pathname.slice('/assessment'.length) + url.search, 301);
     return env.ASSETS.fetch(request);
   }
 };
