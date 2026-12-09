@@ -9,7 +9,7 @@
 // Add a client with: node tools/assessment/add-participant.mjs "Name" "ACCESS-CODE"
 
 import { AREAS, SCALE, DISPLAY_NO, score } from './assessment-questions.js';
-import { buildInsights } from './assessment-insights.js';
+import { buildInsights, band } from './assessment-insights.js';
 
 const COOKIE = 'wa_assess';
 const COOKIE_DAYS = 30;
@@ -176,7 +176,7 @@ fieldset.q.missing .opts .opt span{border-color:#EF6F6C}
 .summary p{font-size:1.04rem;line-height:1.65;max-width:70ch}
 .jump{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 20px}.jump a{font-size:.88rem;padding:8px 14px;border:1px solid #E6E2DA;border-radius:20px;background:#fff;text-decoration:none;color:#15283F;font-weight:600}.jump a span{color:#5C7285;font-weight:500;margin-left:4px}
 .ia-h{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}.ia-s{text-align:right;display:grid}.ia-s strong{font-family:Montserrat,Inter,sans-serif;font-size:1.6rem;color:#15283F}
-.pill{display:inline-block;font-size:.78rem;font-weight:600;padding:4px 10px;border-radius:20px;margin-top:6px}.pill.strong{background:#E3F1EA;color:#1F5C41}.pill.solid{background:#E8EEF7;color:#1F3F6B}.pill.mixed{background:#FDF3D6;color:#6B4E00}.pill.focus{background:#FDE7E6;color:#8A2C2A}
+.pill{display:inline-block;font-size:.78rem;font-weight:600;padding:4px 10px;border-radius:20px;margin-top:6px}.pill.sm{display:block;width:max-content;margin-top:4px;font-size:.7rem;padding:2px 8px}.pill.thriving{background:#15283F;color:#fff}.pill.sustaining{background:#F7C948;color:#15283F}.pill.struggling{background:#EF6F6C;color:#15283F}
 .about{color:#5C7285;margin:12px 0 16px;max-width:70ch}
 .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
 .col{border-radius:12px;padding:16px 18px}.col.good{background:#F1F8F4}.col.work{background:#FDF1F0}.col h4,.moved h4{margin:0 0 8px;color:#15283F;font-size:1rem}
@@ -290,7 +290,7 @@ function resultsPage(rec, idx) {
   const hi = r.areas.reduce((a, b) => b.percent > a.percent ? b : a), lo = r.areas.reduce((a, b) => b.percent < a.percent ? b : a);
   const delta = (now, was) => { const d = Math.round((now - was) * 100) / 100; return d === 0 ? '<span class="fine">no change</span>' : `<span class="${d > 0 ? 'up' : 'down'}">${d > 0 ? '+' : ''}${fmt(d)} pts</span>`; };
   const C = 2 * Math.PI * 78, off = C * (1 - r.overall / 100);
-  const rows = r.areas.map((a, i) => `<div class="row"><span class="nm">${esc(a.name)}</span><div class="track" role="img" aria-label="${esc(a.name)} ${fmt(a.percent)} percent"><div class="fill" style="width:${a.percent}%"></div></div><span class="pc">${fmt(a.percent)}%</span><span class="pts">${a.points} of ${a.max} points${prev ? ' · ' + delta(a.percent, prev.areas[i].percent) : ''}</span></div>`).join('');
+  const rows = r.areas.map((a, i) => `<div class="row"><span class="nm">${esc(a.name)}<span class="pill sm ${band(a.percent).key}">${band(a.percent).label}</span></span><div class="track" role="img" aria-label="${esc(a.name)} ${fmt(a.percent)} percent"><div class="fill" style="width:${a.percent}%"></div></div><span class="pc">${fmt(a.percent)}%</span><span class="pts">${a.points} of ${a.max} points${prev ? ' · ' + delta(a.percent, prev.areas[i].percent) : ''}</span></div>`).join('');
   const hist = all.length > 1 ? `<div class="no-print" style="margin:0 0 16px"><div class="fine" style="margin-bottom:6px">Your assessments</div><div class="hist">${all.map((x, i) => `<a href="/individual-assessment/results?attempt=${i + 1}"${i === idx ? ' class="on" aria-current="page"' : ''}>${esc(shortDate(x.date))}</a>`).join('')}</div></div>` : '';
   const first = all[0].result, last = all[all.length - 1].result;
   const table = [{ name: 'Overall', f: x => x.overall }].concat(r.areas.map((a, i) => ({ name: a.name, f: x => x.areas[i].percent })))
@@ -323,6 +323,7 @@ function resultsPage(rec, idx) {
           <circle cx="95" cy="95" r="78" fill="none" stroke="url(#g)" stroke-width="14" stroke-linecap="round" stroke-dasharray="${C.toFixed(2)}" stroke-dashoffset="${off.toFixed(2)}" transform="rotate(-90 95 95)"/>
           <text x="95" y="100" text-anchor="middle" class="v">${fmt(r.overall)}%</text><text x="95" y="122" text-anchor="middle" class="l">Overall</text>
         </svg>
+        <span class="pill ${band(r.overall).key}">${band(r.overall).label}</span>
         <h2 class="ph">Overall wellbeing score</h2>
         <p style="margin:0">${r.points} of ${r.max} possible points${prev ? `, ${delta(r.overall, prev.overall)} since ${esc(shortDate(all[idx - 1].date))}` : ''}.</p>
         <p class="fine" style="margin:0">Strongest: ${esc(hi.name)}. Most room to grow: ${esc(lo.name)}.</p>
@@ -389,8 +390,8 @@ function insightsPage(rec, idx) {
       <div class="ia-s"><strong>${fmt(a.percent)}%</strong><span class="fine">${a.points} of ${a.max} points${a.change !== null ? ` · <span class="${a.change > 0 ? 'up' : a.change < 0 ? 'down' : ''}">${a.change > 0 ? '+' : ''}${a.change === 0 ? 'no change' : fmt(a.change) + ' pts'}</span>` : ''}</span></div></div>
     <p class="about">${esc(a.about)}</p>
     <div class="cols">
-      ${block('Strengths', 'good', a.strengths, a.strengthNote, 'None of your answers in this area were at the favorable end yet.')}
-      ${block('Needs work', 'work', a.work, a.workNote, 'Every answer in this area was favorable.')}
+      ${block('What is going well', 'good', a.strengths, a.strengthNote, 'Your answers here are mostly in the middle for now.')}
+      ${block('Room to grow', 'work', a.work, a.workNote, 'Every answer in this area was favorable.')}
     </div>
     ${a.moved.length ? `<div class="moved"><h4>Biggest changes since last time</h4><ul class="ql">${a.moved.map(x => `<li><span class="qn">${x.no}</span><span class="qt">${esc(x.text)}</span><span class="qa ${x.p > x.was ? 'up' : 'down'}">${x.p > x.was ? 'Improved' : 'Declined'}: now ${esc(x.answer)}</span></li>`).join('')}</ul></div>` : ''}
   </section>`).join('');
@@ -407,7 +408,7 @@ function insightsPage(rec, idx) {
     <div class="panel summary"><h2 class="ph" style="margin-bottom:12px">Summary</h2>${ins.paragraphs.map(p => `<p>${esc(p)}</p>`).join('')}</div>
     <nav class="jump no-print" aria-label="Areas">${ins.areas.map(a => `<a href="#${a.id}">${esc(a.name)} <span>${fmt(a.percent)}%</span></a>`).join('')}</nav>
     ${areas}
-    <p class="fine" style="margin:8px 0 24px">Strengths are statements where you gave the most favorable answer. Needs work are statements where you gave one of the two least favorable answers. For statements worded negatively, such as "I often feel stressed," disagreeing is the favorable answer.</p>
+    <p class="fine" style="margin:8px 0 24px">What is going well shows statements where you gave the most favorable answer. Room to grow shows statements where you gave one of the two least favorable answers. For statements worded negatively, such as "I often feel stressed," disagreeing is the favorable answer. Levels: Thriving is 75% and up, Sustaining is 50% to 74%, and Struggling is below 50%.</p>
     <p class="no-print" style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn sec" type="button" onclick="window.print()">Print or save as PDF</button><a class="btn sec" href="/individual-assessment/results">Back to results</a></p>
   </main>`, true);
 }
