@@ -1,6 +1,6 @@
 # Wellbeing assessment
 
-Clients take the wellbeing assessment at `waios.com/assessment` with a personal access code. Their results are saved, and they can sign back in with the same code anytime to see them, print them, or take the assessment again (every attempt is kept, with the date).
+Clients take the wellbeing assessment at `waios.com/individual-assessment` with a personal access code. Their results are saved, and they can sign back in with the same code anytime to see them, print them, or take the assessment again (every attempt is kept, with the date).
 
 - **Questions:** 103 statements, word for word from the original assessment, in six areas: Life Evaluation, Work, Relationships, Money, Body, Community. They live in `src/assessment-questions.js`. Clients see them numbered 1 to 103, one area per page, with a progress bar that shows only how far along they are (no statement counts). Answers are stored under the original numbers (Q2 to Q104) so past spreadsheets line up.
 - **Scale:** Strongly agree 4, Agree 3, Neutral 2, Disagree 1, Strongly disagree 0.

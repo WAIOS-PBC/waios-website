@@ -1,4 +1,4 @@
-// Private wellbeing assessment at /assessment
+// Private wellbeing assessment at /individual-assessment
 //
 // Each client gets a personal access code. With it they take the assessment,
 // and can come back any time with the same code to see their results.
@@ -17,7 +17,7 @@ const enc = new TextEncoder();
 
 export async function handleAssessment(request, env, notify) {
   const url = new URL(request.url);
-  const sub = url.pathname.replace(/^\/assessment\/?/, '').replace(/\/$/, '');
+  const sub = url.pathname.replace(/^\/individual-assessment\/?/, '').replace(/\/$/, '');
   if (!env.CLIENTS || !env.CLIENT_COOKIE_SECRET) return notFound();
 
   if (sub === 'unlock' && request.method === 'POST') {
@@ -28,18 +28,18 @@ export async function handleAssessment(request, env, notify) {
       const id = await sha256Hex(code);
       const rec = await env.CLIENTS.get('assess:' + id, 'json');
       if (rec && rec.active !== false) {
-        return redirect('/assessment', await makeCookie(env, id));
+        return redirect('/individual-assessment', await makeCookie(env, id));
       }
     }
     return html(gatePage(true), 401);
   }
 
-  if (sub === 'signout') return redirect('/assessment', `${COOKIE}=; Path=/assessment; Max-Age=0; HttpOnly; Secure; SameSite=Lax`);
+  if (sub === 'signout') return redirect('/individual-assessment', `${COOKIE}=; Path=/individual-assessment; Max-Age=0; HttpOnly; Secure; SameSite=Lax`);
 
   const id = await signedInAs(request, env);
   const rec = id ? await env.CLIENTS.get('assess:' + id, 'json') : null;
   if (!rec || rec.active === false) {
-    if (sub) return redirect('/assessment');
+    if (sub) return redirect('/individual-assessment');
     return html(gatePage(false), 200);
   }
   rec.attempts = rec.attempts || [];
@@ -65,18 +65,18 @@ export async function handleAssessment(request, env, notify) {
       ].join('\n');
       await notify(`Wellbeing assessment: ${rec.name || 'client'}`, body).catch(() => {});
     }
-    return redirect('/assessment/results');
+    return redirect('/individual-assessment/results');
   }
 
   if (sub === 'take') return html(takePage(rec, ''), 200);
   if (sub === 'insights') {
-    if (!rec.attempts.length) return redirect('/assessment');
+    if (!rec.attempts.length) return redirect('/individual-assessment');
     const which = Number(url.searchParams.get('attempt'));
     const idx = Number.isInteger(which) && which >= 1 && which <= rec.attempts.length ? which - 1 : rec.attempts.length - 1;
     return html(insightsPage(rec, idx), 200);
   }
   if (sub === 'results' || sub === '') {
-    if (!rec.attempts.length) return sub ? redirect('/assessment') : html(welcomePage(rec), 200);
+    if (!rec.attempts.length) return sub ? redirect('/individual-assessment') : html(welcomePage(rec), 200);
     const which = Number(url.searchParams.get('attempt'));
     const idx = Number.isInteger(which) && which >= 1 && which <= rec.attempts.length ? which - 1 : rec.attempts.length - 1;
     return html(resultsPage(rec, idx), 200);
@@ -104,7 +104,7 @@ async function hmac(env, msg) {
 async function makeCookie(env, id) {
   const exp = Math.floor(Date.now() / 1000) + COOKIE_DAYS * 86400;
   const val = `${id}.${exp}.${await hmac(env, `assess.${id}.${exp}`)}`;
-  return `${COOKIE}=${val}; Path=/assessment; Max-Age=${COOKIE_DAYS * 86400}; HttpOnly; Secure; SameSite=Lax`;
+  return `${COOKIE}=${val}; Path=/individual-assessment; Max-Age=${COOKIE_DAYS * 86400}; HttpOnly; Secure; SameSite=Lax`;
 }
 async function signedInAs(request, env) {
   const m = (request.headers.get('Cookie') || '').match(new RegExp(`(?:^|;\\s*)${COOKIE}=([^;]+)`));
@@ -204,13 +204,13 @@ function shell(title, body, signedIn) {
 <title>${esc(title)}</title><meta name="robots" content="noindex,nofollow"><link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@700&display=swap" rel="stylesheet">
 <style>${CSS}</style></head><body>
-<header class="top"><div class="wrap"><a class="mark" href="/">waios</a>${signedIn ? '<a class="out" href="/assessment/signout">Sign out</a>' : ''}</div></header>
+<header class="top"><div class="wrap"><a class="mark" href="/">waios</a>${signedIn ? '<a class="out" href="/individual-assessment/signout">Sign out</a>' : ''}</div></header>
 ${body}
 <footer><div class="wrap">WAIOS, P.B.C. Your answers are private and visible only with your access code.</div></footer></body></html>`;
 }
 
 function gatePage(error) {
-  return shell('Wellbeing assessment', `<main class="gate"><form class="card" method="post" action="/assessment/unlock">
+  return shell('Wellbeing assessment', `<main class="gate"><form class="card" method="post" action="/individual-assessment/unlock">
     <span class="eyebrow"><span class="dot"></span>Wellbeing assessment</span>
     <h1>Welcome</h1>
     <p>Enter your personal access code to take your assessment or see your results.</p>
@@ -235,7 +235,7 @@ function welcomePage(rec) {
     <div class="panel">
       <p>For each statement, choose how much you agree, from Strongly agree to Strongly disagree. Answer for how things are today, not how you would like them to be. There are no right or wrong answers.</p>
       <p>When you finish, you will see a score for each area and an overall score. Your results are saved, so you can come back with your code to see them anytime.</p>
-      <p style="margin-top:16px"><a class="btn" href="/assessment/take">Start the assessment</a></p>
+      <p style="margin-top:16px"><a class="btn" href="/individual-assessment/take">Start the assessment</a></p>
     </div>
   </main>`, true);
 }
@@ -256,7 +256,7 @@ function takePage(rec, error) {
     <h1>How much do you agree?</h1>
     <p class="lede">Answer for how things are today. Your answers are saved on this device as you go, so you can finish later.</p>
   </div></section>
-  <form id="assess" method="post" action="/assessment/submit" novalidate>
+  <form id="assess" method="post" action="/individual-assessment/submit" novalidate>
     <div class="steps-bar"><div class="wrap">
       <div class="prog"><div class="prog-t" id="pt" aria-live="polite">Getting started</div><div class="track"><div class="fill" id="pf"></div></div></div>
       <ol class="dots" aria-hidden="true">${AREAS.map((a, i) => `<li data-i="${i}" title="${esc(a.name)}"></li>`).join('')}</ol>
@@ -291,7 +291,7 @@ function resultsPage(rec, idx) {
   const delta = (now, was) => { const d = Math.round((now - was) * 100) / 100; return d === 0 ? '<span class="fine">no change</span>' : `<span class="${d > 0 ? 'up' : 'down'}">${d > 0 ? '+' : ''}${fmt(d)} pts</span>`; };
   const C = 2 * Math.PI * 78, off = C * (1 - r.overall / 100);
   const rows = r.areas.map((a, i) => `<div class="row"><span class="nm">${esc(a.name)}</span><div class="track" role="img" aria-label="${esc(a.name)} ${fmt(a.percent)} percent"><div class="fill" style="width:${a.percent}%"></div></div><span class="pc">${fmt(a.percent)}%</span><span class="pts">${a.points} of ${a.max} points${prev ? ' · ' + delta(a.percent, prev.areas[i].percent) : ''}</span></div>`).join('');
-  const hist = all.length > 1 ? `<div class="no-print" style="margin:0 0 16px"><div class="fine" style="margin-bottom:6px">Your assessments</div><div class="hist">${all.map((x, i) => `<a href="/assessment/results?attempt=${i + 1}"${i === idx ? ' class="on" aria-current="page"' : ''}>${esc(shortDate(x.date))}</a>`).join('')}</div></div>` : '';
+  const hist = all.length > 1 ? `<div class="no-print" style="margin:0 0 16px"><div class="fine" style="margin-bottom:6px">Your assessments</div><div class="hist">${all.map((x, i) => `<a href="/individual-assessment/results?attempt=${i + 1}"${i === idx ? ' class="on" aria-current="page"' : ''}>${esc(shortDate(x.date))}</a>`).join('')}</div></div>` : '';
   const first = all[0].result, last = all[all.length - 1].result;
   const table = [{ name: 'Overall', f: x => x.overall }].concat(r.areas.map((a, i) => ({ name: a.name, f: x => x.areas[i].percent })))
     .map(row => { const a = row.f(first), b = row.f(last); return `<tr><td>${esc(row.name)}</td><td>${fmt(a)}%</td><td>${fmt(b)}%</td><td>${delta(b, a)}</td></tr>`; }).join('');
@@ -331,7 +331,7 @@ function resultsPage(rec, idx) {
     </div>
     <div class="panel"><h2 class="ph" style="margin-bottom:18px">Your six areas</h2><div class="scores">${rows}</div></div>
     ${progress}
-    <p class="no-print" style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn sec" type="button" onclick="window.print()">Print or save as PDF</button><a class="btn sec" href="/assessment/take">Take it again</a></p>
+    <p class="no-print" style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn sec" type="button" onclick="window.print()">Print or save as PDF</button><a class="btn sec" href="/individual-assessment/take">Take it again</a></p>
   </main>
   <script type="application/json" id="wa-data">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>
   <script>${CHART_JS}</script>`, true);
@@ -370,14 +370,14 @@ document.querySelectorAll('#leg button').forEach(b=>b.onclick=()=>{const k=b.dat
 
 function tabs(active, idx, total) {
   const q = idx === total - 1 ? '' : `?attempt=${idx + 1}`;
-  return `<nav class="tabs no-print" aria-label="Your report"><a href="/assessment/results${q}"${active === 'results' ? ' aria-current="page" class="on"' : ''}>Results</a><a href="/assessment/insights${q}"${active === 'insights' ? ' aria-current="page" class="on"' : ''}>Insights</a></nav>`;
+  return `<nav class="tabs no-print" aria-label="Your report"><a href="/individual-assessment/results${q}"${active === 'results' ? ' aria-current="page" class="on"' : ''}>Results</a><a href="/individual-assessment/insights${q}"${active === 'insights' ? ' aria-current="page" class="on"' : ''}>Insights</a></nav>`;
 }
 
 function insightsPage(rec, idx) {
   const all = rec.attempts, at = all[idx], prev = idx > 0 ? all[idx - 1] : null;
   const ins = buildInsights(at, prev, prev ? shortDate(prev.date) : '');
   const name = firstName(rec);
-  const hist = all.length > 1 ? `<div class="no-print" style="margin:0 0 16px"><div class="fine" style="margin-bottom:6px">Your assessments</div><div class="hist">${all.map((x, i) => `<a href="/assessment/insights?attempt=${i + 1}"${i === idx ? ' class="on" aria-current="page"' : ''}>${esc(shortDate(x.date))}</a>`).join('')}</div></div>` : '';
+  const hist = all.length > 1 ? `<div class="no-print" style="margin:0 0 16px"><div class="fine" style="margin-bottom:6px">Your assessments</div><div class="hist">${all.map((x, i) => `<a href="/individual-assessment/insights?attempt=${i + 1}"${i === idx ? ' class="on" aria-current="page"' : ''}>${esc(shortDate(x.date))}</a>`).join('')}</div></div>` : '';
   const item = x => `<li><span class="qn">${x.no}</span><span class="qt">${esc(x.text)}</span><span class="qa">You answered ${esc(x.answer)}</span></li>`;
   const block = (title, cls, items, note, empty) => {
     if (!items.length) return `<div class="col ${cls}"><h4>${title}</h4><p class="fine">${empty}</p></div>`;
@@ -408,6 +408,6 @@ function insightsPage(rec, idx) {
     <nav class="jump no-print" aria-label="Areas">${ins.areas.map(a => `<a href="#${a.id}">${esc(a.name)} <span>${fmt(a.percent)}%</span></a>`).join('')}</nav>
     ${areas}
     <p class="fine" style="margin:8px 0 24px">Strengths are statements where you gave the most favorable answer. Needs work are statements where you gave one of the two least favorable answers. For statements worded negatively, such as "I often feel stressed," disagreeing is the favorable answer.</p>
-    <p class="no-print" style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn sec" type="button" onclick="window.print()">Print or save as PDF</button><a class="btn sec" href="/assessment/results">Back to results</a></p>
+    <p class="no-print" style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn sec" type="button" onclick="window.print()">Print or save as PDF</button><a class="btn sec" href="/individual-assessment/results">Back to results</a></p>
   </main>`, true);
 }
