@@ -157,8 +157,14 @@ fieldset.q.missing .opts .opt span{border-color:#EF6F6C}
 .bar-wrap .wrap{display:flex;align-items:center;gap:16px;justify-content:space-between;flex-wrap:wrap}
 .prog{flex:1;min-width:160px}.prog-t{font-size:.85rem;color:#5C7285;margin-bottom:6px}
 .track{height:8px;border-radius:4px;background:#E6E2DA;overflow:hidden}.fill{height:100%;background:#15283F;border-radius:4px;width:0}
-.overall{display:grid;grid-template-columns:auto 1fr;gap:28px;align-items:center}
-.ring{width:150px;height:150px}.ring .v{font-family:Montserrat,Inter,sans-serif;font-weight:700;font-size:30px;fill:#15283F}.ring .l{font-size:11px;fill:#5C7285;letter-spacing:.1em}
+.top2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:20px;align-items:stretch}.top2 .panel{margin-bottom:20px}
+.ringbox{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px}
+.ring{width:190px;height:190px}.ring .v{font-family:Montserrat,Inter,sans-serif;font-weight:700;font-size:34px;fill:#15283F}.ring .l{font-size:12px;fill:#5C7285}
+.ph{font-size:1.25rem;margin-bottom:4px}
+.fig{position:relative;min-height:330px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}#wheel{min-height:390px}
+.up{color:#2F7D5B}.down{color:#B4423F}
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.legend button{font:inherit;font-size:.85rem;display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border:1px solid #E6E2DA;border-radius:20px;background:#fff;color:#2E3A45;cursor:pointer;min-height:36px}.legend button.offl{opacity:.45}.legend i{width:14px;height:4px;border-radius:2px;display:inline-block}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:.95rem}th,td{padding:10px 8px;border-bottom:1px solid #E6E2DA;text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left}th{font-size:.8rem;color:#5C7285;font-weight:600}
 .scores{display:grid;gap:16px}
 .row{display:grid;grid-template-columns:150px 1fr 70px;gap:14px;align-items:center}
 .row .nm{font-weight:600;color:#15283F}.row .pc{text-align:right;font-weight:700;color:#15283F;font-variant-numeric:tabular-nums}
@@ -166,7 +172,8 @@ fieldset.q.missing .opts .opt span{border-color:#EF6F6C}
 .row .pts{grid-column:2/4;font-size:.8rem;color:#5C7285;margin-top:-10px}
 .hist{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.hist a{font-size:.85rem;padding:6px 12px;border:1px solid #D5DCE3;border-radius:20px;text-decoration:none;background:#fff}.hist a.on{background:#15283F;color:#fff;border-color:#15283F}
 footer{border-top:1px solid #E6E2DA;padding:22px 0 40px;font-size:.85rem;color:#5C7285;margin-top:24px}
-@media (max-width:640px){.opts{grid-template-columns:1fr}.opt span{justify-content:flex-start;padding:8px 14px}.overall{grid-template-columns:1fr;justify-items:center}.row{grid-template-columns:1fr 60px}.row .track{grid-column:1/3;grid-row:2}.row .pts{grid-column:1/3;margin-top:-8px}}
+@media (max-width:720px){.top2{grid-template-columns:minmax(0,1fr)}#wheel{min-height:320px}th,td{padding:9px 5px;font-size:.88rem}}
+@media (max-width:640px){.opts{grid-template-columns:1fr}.opt span{justify-content:flex-start;padding:8px 14px}.row{grid-template-columns:1fr 60px}.row .track{grid-column:1/3;grid-row:2}.row .pts{grid-column:1/3;margin-top:-8px}}
 @media print{.top,.bar-wrap,.no-print{display:none}body{background:#fff}}
 `;
 
@@ -248,13 +255,30 @@ function takePage(rec, error) {
   </script>`, true);
 }
 
+const COLORS = { life: '#3C7DD9', work: '#EF6F6C', relationships: '#E0A800', money: '#3E8E7E', body: '#8E6CB0', community: '#5C7285' };
+
 function resultsPage(rec, idx) {
-  const at = rec.attempts[idx];
-  const r = at.result;
+  const all = rec.attempts;
+  const at = all[idx], r = at.result, prev = idx > 0 ? all[idx - 1].result : null;
   const name = firstName(rec);
-  const C = 2 * Math.PI * 62, off = C * (1 - r.overall / 100);
-  const rows = r.areas.map(a => `<div class="row"><span class="nm">${esc(a.name)}</span><div class="track" role="img" aria-label="${esc(a.name)} ${fmt(a.percent)} percent"><div class="fill" style="width:${a.percent}%"></div></div><span class="pc">${fmt(a.percent)}%</span><span class="pts">${a.points} of ${a.max} points</span></div>`).join('');
-  const hist = rec.attempts.length > 1 ? `<div class="no-print" style="margin-top:22px"><div class="fine">Your assessments</div><div class="hist">${rec.attempts.map((x, i) => `<a href="/assessment/results?attempt=${i + 1}"${i === idx ? ' class="on" aria-current="page"' : ''}>${esc(niceDate(x.date))}</a>`).join('')}</div></div>` : '';
+  const hi = r.areas.reduce((a, b) => b.percent > a.percent ? b : a), lo = r.areas.reduce((a, b) => b.percent < a.percent ? b : a);
+  const delta = (now, was) => { const d = Math.round((now - was) * 100) / 100; return d === 0 ? '<span class="fine">no change</span>' : `<span class="${d > 0 ? 'up' : 'down'}">${d > 0 ? '+' : ''}${fmt(d)} pts</span>`; };
+  const C = 2 * Math.PI * 78, off = C * (1 - r.overall / 100);
+  const rows = r.areas.map((a, i) => `<div class="row"><span class="nm">${esc(a.name)}</span><div class="track" role="img" aria-label="${esc(a.name)} ${fmt(a.percent)} percent"><div class="fill" style="width:${a.percent}%"></div></div><span class="pc">${fmt(a.percent)}%</span><span class="pts">${a.points} of ${a.max} points${prev ? ' · ' + delta(a.percent, prev.areas[i].percent) : ''}</span></div>`).join('');
+  const hist = all.length > 1 ? `<div class="no-print" style="margin:0 0 16px"><div class="fine" style="margin-bottom:6px">Your assessments</div><div class="hist">${all.map((x, i) => `<a href="/assessment/results?attempt=${i + 1}"${i === idx ? ' class="on" aria-current="page"' : ''}>${esc(shortDate(x.date))}</a>`).join('')}</div></div>` : '';
+  const first = all[0].result, last = all[all.length - 1].result;
+  const table = [{ name: 'Overall', f: x => x.overall }].concat(r.areas.map((a, i) => ({ name: a.name, f: x => x.areas[i].percent })))
+    .map(row => { const a = row.f(first), b = row.f(last); return `<tr><td>${esc(row.name)}</td><td>${fmt(a)}%</td><td>${fmt(b)}%</td><td>${delta(b, a)}</td></tr>`; }).join('');
+  const progress = all.length > 1 ? `<div class="panel"><h2 class="ph">Your progress over time</h2><p class="fine">Scores from each assessment. Tap an area to show or hide it.</p>
+    <div class="fig" id="trend"><svg aria-label="Line chart of your scores over time"></svg></div>
+    <div class="legend no-print" id="leg"><button type="button" data-k="overall" aria-pressed="true"><i style="background:#15283F;height:5px"></i>Overall</button>${r.areas.map(a => `<button type="button" data-k="${a.id}" aria-pressed="true"><i style="background:${COLORS[a.id]}"></i>${esc(a.name)}</button>`).join('')}</div>
+    <div class="scroll" style="margin-top:18px"><table><thead><tr><th>Area</th><th>${esc(shortDate(all[0].date))}</th><th>${esc(shortDate(all[all.length - 1].date))}</th><th>Change</th></tr></thead><tbody>${table}</tbody></table></div></div>` : '';
+  const data = {
+    colors: COLORS,
+    current: r.areas.map(a => ({ id: a.id, name: a.name, percent: a.percent })),
+    previous: prev ? prev.areas.map(a => a.percent) : null,
+    series: all.map(x => ({ date: shortDate(x.date), overall: x.result.overall, areas: x.result.areas.map(a => a.percent) }))
+  };
   return shell('Your wellbeing results', `
   <section class="hero"><div class="wrap">
     <span class="eyebrow"><span class="dot"></span>Wellbeing assessment results</span>
@@ -263,20 +287,56 @@ function resultsPage(rec, idx) {
     <div class="horizon" aria-hidden="true"></div>
   </div></section>
   <main class="wrap">
-    <div class="panel overall">
-      <svg class="ring" viewBox="0 0 150 150" role="img" aria-label="Overall score ${fmt(r.overall)} percent">
-        <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F7C948"/><stop offset="1" stop-color="#EF6F6C"/></linearGradient></defs>
-        <circle cx="75" cy="75" r="62" fill="none" stroke="#E6E2DA" stroke-width="12"/>
-        <circle cx="75" cy="75" r="62" fill="none" stroke="url(#g)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C.toFixed(2)}" stroke-dashoffset="${off.toFixed(2)}" transform="rotate(-90 75 75)"/>
-        <text x="75" y="80" text-anchor="middle" class="v">${fmt(r.overall)}%</text><text x="75" y="100" text-anchor="middle" class="l">OVERALL</text>
-      </svg>
-      <div><h2 style="font-size:1.3rem;margin-bottom:8px">Overall wellbeing score</h2>
-      <p>${r.points} of ${r.max} possible points across all six areas.</p>
-      <p class="fine">Your highest area is ${esc(top(r).name)} and the area with the most room to grow is ${esc(bottom(r).name)}.</p></div>
+    ${hist}
+    <div class="top2">
+      <div class="panel ringbox">
+        <svg class="ring" viewBox="0 0 190 190" role="img" aria-label="Overall score ${fmt(r.overall)} percent">
+          <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F7C948"/><stop offset="1" stop-color="#EF6F6C"/></linearGradient></defs>
+          <circle cx="95" cy="95" r="78" fill="none" stroke="#ECE8E1" stroke-width="14"/>
+          <circle cx="95" cy="95" r="78" fill="none" stroke="url(#g)" stroke-width="14" stroke-linecap="round" stroke-dasharray="${C.toFixed(2)}" stroke-dashoffset="${off.toFixed(2)}" transform="rotate(-90 95 95)"/>
+          <text x="95" y="100" text-anchor="middle" class="v">${fmt(r.overall)}%</text><text x="95" y="122" text-anchor="middle" class="l">Overall</text>
+        </svg>
+        <h2 class="ph">Overall wellbeing score</h2>
+        <p style="margin:0">${r.points} of ${r.max} possible points${prev ? `, ${delta(r.overall, prev.overall)} since ${esc(shortDate(all[idx - 1].date))}` : ''}.</p>
+        <p class="fine" style="margin:0">Strongest: ${esc(hi.name)}. Most room to grow: ${esc(lo.name)}.</p>
+      </div>
+      <div class="panel"><h2 class="ph">Your wellbeing wheel</h2><p class="fine">Each slice fills toward the edge as the score rises.${prev ? ' The dashed line shows the previous assessment.' : ''}</p><div class="fig" id="wheel"><svg role="img" aria-label="Wheel of your six area scores"></svg></div></div>
     </div>
-    <div class="panel"><h2 style="font-size:1.3rem;margin-bottom:18px">Your six areas</h2><div class="scores">${rows}</div>${hist}</div>
+    <div class="panel"><h2 class="ph" style="margin-bottom:18px">Your six areas</h2><div class="scores">${rows}</div></div>
+    ${progress}
     <p class="no-print" style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn sec" type="button" onclick="window.print()">Print or save as PDF</button><a class="btn sec" href="/assessment/take">Take it again</a></p>
-  </main>`, true);
+  </main>
+  <script type="application/json" id="wa-data">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>
+  <script>${CHART_JS}</script>`, true);
 }
-function top(r) { return r.areas.reduce((a, b) => b.percent > a.percent ? b : a); }
-function bottom(r) { return r.areas.reduce((a, b) => b.percent < a.percent ? b : a); }
+
+function shortDate(iso) { return new Date(iso).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'America/New_York' }); }
+
+// Draws the wheel and the progress chart at their real size, in the browser.
+const CHART_JS = `{
+const D=JSON.parse(document.getElementById('wa-data').textContent);
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function obs(el,fn){if(!el)return;if(window.ResizeObserver){new ResizeObserver(fn).observe(el)}fn()}
+function wedge(cx,cy,r0,r1,a0,a1){const p=(r,a)=>[cx+r*Math.cos(a),cy+r*Math.sin(a)];const[x1,y1]=p(r1,a0),[x2,y2]=p(r1,a1),[x3,y3]=p(r0,a1),[x4,y4]=p(r0,a0);return 'M'+x1+' '+y1+'A'+r1+' '+r1+' 0 0 1 '+x2+' '+y2+'L'+x3+' '+y3+'A'+r0+' '+r0+' 0 0 0 '+x4+' '+y4+'Z'}
+const wb=document.getElementById('wheel');
+obs(wb,()=>{const s=wb.querySelector('svg'),W=wb.clientWidth,H=wb.clientHeight,cx=W/2,cy=H/2,narrow=W<380,R=Math.min(W*(narrow?.3:.33),H*.4),r0=R*.2,gap=.025;let h='';
+D.current.forEach((a,i)=>{const a0=-Math.PI/2+i*Math.PI/3+gap,a1=a0+Math.PI/3-2*gap,mid=(a0+a1)/2,rr=r0+(R-r0)*a.percent/100;
+h+='<path d="'+wedge(cx,cy,r0,R,a0,a1)+'" fill="#ECE8E1"/><path d="'+wedge(cx,cy,r0,rr,a0,a1)+'" fill="'+D.colors[a.id]+'" opacity=".9"><title>'+esc(a.name)+' '+a.percent+'%</title></path>';
+if(D.previous){const pr=r0+(R-r0)*D.previous[i]/100;h+='<path d="M'+(cx+pr*Math.cos(a0))+' '+(cy+pr*Math.sin(a0))+'A'+pr+' '+pr+' 0 0 1 '+(cx+pr*Math.cos(a1))+' '+(cy+pr*Math.sin(a1))+'" fill="none" stroke="#15283F" stroke-width="2" stroke-dasharray="4 3"/>'}
+const lx=cx+(R+16)*Math.cos(mid),ly=cy+(R+16)*Math.sin(mid),anc=Math.abs(Math.cos(mid))<.2?'middle':Math.cos(mid)>0?'start':'end',nm=narrow&&a.id==='life'?'Life Eval.':a.name;
+h+='<text x="'+lx+'" y="'+(ly-2)+'" text-anchor="'+anc+'" font-size="13" font-weight="600" fill="#15283F">'+esc(nm)+'</text><text x="'+lx+'" y="'+(ly+14)+'" text-anchor="'+anc+'" font-size="13" fill="#5C7285">'+a.percent+'%</text>'});
+h+='<circle cx="'+cx+'" cy="'+cy+'" r="'+(r0-3)+'" fill="#fff"/><circle cx="'+cx+'" cy="'+cy+'" r="6" fill="url(#g)"/>';s.innerHTML=h});
+const tb=document.getElementById('trend');
+if(tb){const hidden=new Set();
+const series=[{k:'overall',name:'Overall',col:'#15283F',w:3.5,v:D.series.map(x=>x.overall)}].concat(D.current.map((a,i)=>({k:a.id,name:a.name,col:D.colors[a.id],w:2,v:D.series.map(x=>x.areas[i])})));
+const draw=()=>{const s=tb.querySelector('svg'),W=tb.clientWidth,H=tb.clientHeight,n=D.series.length,narrow=W<520,L=narrow?42:46,Rp=narrow?16:28,T=16,B=36,iw=W-L-Rp,ih=H-T-B;
+const vis=series.filter(x=>!hidden.has(x.k)),vals=vis.flatMap(x=>x.v);let lo=0,hi=100;if(vals.length){lo=Math.max(0,Math.floor((Math.min(...vals)-5)/10)*10);hi=Math.min(100,Math.ceil((Math.max(...vals)+5)/10)*10)}
+const X=i=>L+(n===1?iw/2:iw*i/(n-1)),Y=v=>T+ih*(1-(v-lo)/((hi-lo)||1));let h='';
+for(let t=lo;t<=hi;t+=10)h+='<line x1="'+L+'" x2="'+(W-Rp)+'" y1="'+Y(t)+'" y2="'+Y(t)+'" stroke="#E6E2DA"/><text x="'+(L-8)+'" y="'+(Y(t)+4)+'" text-anchor="end" font-size="12" fill="#5C7285">'+t+'%</text>';
+D.series.forEach((a,i)=>{h+='<text x="'+X(i)+'" y="'+(H-12)+'" text-anchor="'+(i===0?'start':i===n-1?'end':'middle')+'" font-size="12" fill="#5C7285">'+esc(narrow?a.date.replace(/ \\d+,/,''):a.date)+'</text>'});
+vis.forEach(sr=>{h+='<polyline points="'+sr.v.map((v,i)=>X(i)+','+Y(v)).join(' ')+'" fill="none" stroke="'+sr.col+'" stroke-width="'+sr.w+'" stroke-linejoin="round" stroke-linecap="round"/>';
+sr.v.forEach((v,i)=>{h+='<circle cx="'+X(i)+'" cy="'+Y(v)+'" r="'+(sr.k==='overall'?5:3.5)+'" fill="'+sr.col+'"><title>'+esc(sr.name)+' '+esc(D.series[i].date)+': '+v+'%</title></circle>'})});
+s.innerHTML=h};
+obs(tb,draw);
+document.querySelectorAll('#leg button').forEach(b=>b.onclick=()=>{const k=b.dataset.k;hidden.has(k)?hidden.delete(k):hidden.add(k);b.classList.toggle('offl',hidden.has(k));b.setAttribute('aria-pressed',String(!hidden.has(k)));draw()})}
+}`;
