@@ -6,7 +6,7 @@
     "directory": "./public",
     "binding": "ASSETS",
     "not_found_handling": "404-page",
-    "run_worker_first": ["/api/*", "/clients/*"]
+    "run_worker_first": ["/api/*", "/clients/*", "/assessment", "/assessment/*"]
   },
   // Form submissions are emailed to these verified Email Routing addresses
   // (Danielle, plus a copy to Jen).

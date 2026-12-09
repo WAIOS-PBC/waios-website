@@ -2,6 +2,7 @@
 // form submissions at /api/lead and emails each one to the founders' inbox.
 import { EmailMessage } from 'cloudflare:email';
 import { handleClients } from './clients.js';
+import { handleAssessment } from './assessment.js';
 
 const FROM = 'website@waios.com';
 // Danielle gets every submission; Jen gets a copy
@@ -97,6 +98,24 @@ async function handleLead(request, env) {
   return json({ ok: true });
 }
 
+// Emails a plain-text note to Danielle only (used when a client finishes the assessment).
+async function notifyFounders(env, subject, body) {
+  if (!env.LEADS) return;
+  const msg = [
+    'From: "WAIOS website" <' + FROM + '>',
+    'To: <' + TO[0] + '>',
+    'Subject: =?UTF-8?B?' + b64(subject.replace(/[\r\n]+/g, ' ')) + '?=',
+    'Date: ' + new Date().toUTCString(),
+    'Message-ID: <' + crypto.randomUUID() + '@waios.com>',
+    'MIME-Version: 1.0',
+    'Content-Type: text/plain; charset=UTF-8',
+    'Content-Transfer-Encoding: base64',
+    '',
+    b64(body).replace(/(.{76})/g, '$1\r\n')
+  ].join('\r\n');
+  await env.LEADS.send(new EmailMessage(FROM, TO[0], msg));
+}
+
 function b64(s) {
   const bytes = new TextEncoder().encode(s);
   let bin = '';
@@ -109,6 +128,7 @@ export default {
     const url = new URL(request.url);
     if (url.pathname === '/api/lead') return handleLead(request, env);
     if (url.pathname === '/clients' || url.pathname.startsWith('/clients/')) return handleClients(request, env);
+    if (url.pathname === '/assessment' || url.pathname.startsWith('/assessment/')) return handleAssessment(request, env, (subject, body) => notifyFounders(env, subject, body));
     return env.ASSETS.fetch(request);
   }
 };
