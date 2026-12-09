@@ -1,3 +1,4 @@
 .wrangler/
 node_modules/
 tools/clients/private/
+tools/assessment/private/
