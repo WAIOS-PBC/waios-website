@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<!-- prerendered -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Financial wellbeing resources: books, podcasts and tools</title>
@@ -1134,7 +1135,7 @@ nav.sections a.nav-cta:hover, nav.sections a.nav-cta.on { background: var(--cora
   <div class="wrap">
 
     <!-- START -->
-    <section class="view on" data-view="start" aria-labelledby="start-h">
+    <section class="view" data-view="start" aria-labelledby="start-h">
       <div class="start-hero">
         <span class="eyebrow">Individual wellbeing · Financial</span>
         <h1 id="start-h">Financial wellbeing is peace of mind, and the freedom to use money well</h1>
@@ -1439,16 +1440,206 @@ nav.sections a.nav-cta:hover, nav.sections a.nav-cta.on { background: var(--cora
     </section>
 
     <!-- LIBRARY -->
-    <section class="view" data-view="library" aria-labelledby="library-h">
+    <section class="view on" data-view="library" aria-labelledby="library-h">
       <div class="view-head">
         <span class="eyebrow">Resources</span>
         <h1 id="library-h">Financial Wellbeing Resources</h1>
         <p>Everything in one place. Choose a format, then narrow it to the part of the model you want to work on.</p>
         <div class="hero-actions"><a class="btn secondary" href="/individual-wellbeing/financial/check-in">Take a check-in to find your focus</a><a class="btn secondary" href="/individual-wellbeing/financial/gift-and-experience-finder">Gift and experience finder</a></div>
       </div>
-      <div class="rtabs" role="tablist" id="libtabs"></div>
-      <div class="lib-tools" role="group" aria-label="Filter by focus area"><span class="label">Show</span><span id="chips" style="display:flex;gap:8px;flex-wrap:wrap"></span></div>
-      <div id="library-list"></div>
+      <div class="rtabs" role="tablist" id="libtabs"><button type="button" role="tab" class="rtab" id="lt-read" data-tab="read" aria-selected="true"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"></path><path d="M4 19V5M8 7h7"></path></svg>Read<span class="count">23</span></button><button type="button" role="tab" class="rtab" id="lt-listen" data-tab="listen" aria-selected="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15v-3a8 8 0 0 1 16 0v3"></path><rect x="3" y="14" width="4" height="6" rx="1.5"></rect><rect x="17" y="14" width="4" height="6" rx="1.5"></rect></svg>Listen<span class="count">19</span></button><button type="button" role="tab" class="rtab" id="lt-tools" data-tab="tools" aria-selected="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6.5a4 4 0 0 0 4.9 4.9L21 13l-8 8-3-3 8-8-1.6-1.6a4 4 0 0 0-4.9-4.9l2.5 2.5-2 2-2.5-2.5z"></path></svg>Tools<span class="count">47</span></button></div>
+      <div class="lib-tools" role="group" aria-label="Filter by focus area"><span class="label">Show</span><span id="chips" style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="chip" id="chip-all" data-id="all" aria-pressed="true"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1"></rect><rect x="14" y="4" width="6" height="6" rx="1"></rect><rect x="4" y="14" width="6" height="6" rx="1"></rect><rect x="14" y="14" width="6" height="6" rx="1"></rect></svg>All</button><button type="button" class="chip" id="chip-buffer" data-id="buffer" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3z"></path><path d="M9 12l2 2 4-4"></path></svg>Build a cushion</button><button type="button" class="chip" id="chip-automate" data-id="automate" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6"></path><path d="M20 4v4h-4"></path><path d="M12 8v4l2.5 1.5"></path></svg>Put money on autopilot</button><button type="button" class="chip" id="chip-future" data-id="future" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4"></path><path d="M5 4h11l-2 4 2 4H5"></path></svg>Care for your future self</button><button type="button" class="chip" id="chip-mindset" data-id="mindset" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4"></path><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"></path></svg>Know your money story</button><button type="button" class="chip" id="chip-experiences" data-id="experiences" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8a2 2 0 0 0 2-2h12a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H6a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4z"></path><path d="M14 6v12" stroke-dasharray="2 2"></path></svg>Buy experiences</button><button type="button" class="chip" id="chip-anticipate" data-id="anticipate" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10M7 21h10"></path><path d="M8 3c0 5 8 5 8 9s-8 4-8 9"></path><path d="M16 3c0 5-8 5-8 9s8 4 8 9" opacity=".0"></path><path d="M16 3c0 4.5-4 6-4 9 0-3-4-4.5-4-9"></path></svg>Create distance from purchases</button><button type="button" class="chip" id="chip-others" data-id="others" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="8" width="17" height="4" rx="1"></rect><path d="M5 12v8h14v-8M12 8v12"></path><path d="M12 8c-1.5-3-5-3.5-5-1.2S10 8 12 8zm0 0c1.5-3 5-3.5 5-1.2S14 8 12 8z"></path></svg>Spend on others</button><button type="button" class="chip" id="chip-giving" data-id="giving" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-9.5A3.8 3.8 0 0 1 12 8a3.8 3.8 0 0 1 7 2.5C19 15.6 12 20 12 20z"></path></svg>Give back</button><button type="button" class="chip" id="chip-time" data-id="time" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>Buy back time</button><button type="button" class="chip" id="chip-values" data-id="values" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M15.5 8.5l-2 5-5 2 2-5z"></path></svg>Spend on what you value</button><button type="button" class="chip" id="chip-measure" data-id="measure" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16a8 8 0 1 1 16 0"></path><path d="M12 16l3.5-4.5"></path><circle cx="12" cy="16" r="1"></circle></svg>Measure where you stand</button></span></div>
+      <div id="library-list"><div class="group rgroup"><h3>Books</h3><div class="items books"><article class="item book">
+      <a href="https://bookshop.org/search?keywords=Happy%20Money%20Dunn%20Norton" target="_blank" rel="noopener" aria-label="Happy Money: The Science of Happier Spending on Bookshop.org">
+        <div class="cover c-butter" data-title="Happy Money: The Science of Happier Spending">
+          <span class="cp">Buy experiences</span>
+          <span class="ct">Happy Money: The Science of Happier Spending</span>
+          <span class="ca">Elizabeth Dunn and Michael Norton, 2013</span>
+        </div>
+      </a>
+      <p class="why">The five research-backed principles: buy experiences, make it a treat, buy time, pay now and consume later, invest in others.</p>
+      <div class="tags"><span class="pill">Buy experiences</span><span class="pill">Buy back time</span><span class="pill">Spend on others</span><span class="pill">Give back</span><span class="pill">Create distance from purchases</span><span class="pill">Spend on what you value</span></div>
+    </article><article class="item book">
+      <a href="https://bookshop.org/search?keywords=Wellbeing%20The%20Five%20Essential%20Elements%20Rath%20Harter" target="_blank" rel="noopener" aria-label="Wellbeing: The Five Essential Elements on Bookshop.org">
+        <div class="cover" data-title="Wellbeing: The Five Essential Elements">
+          <span class="cp">Foundations</span>
+          <span class="ct">Wellbeing: The Five Essential Elements</span>
+          <span class="ca">Tom Rath and Jim Harter, Gallup Press, 2010</span>
+        </div>
+      </a>
+      <p class="why">Gallup's global research on what separates thriving lives, with financial wellbeing as one of five connected parts of life.</p>
+      <div class="tags"><span class="pill">Buy experiences</span><span class="pill">Spend on others</span><span class="pill">Give back</span></div>
+    </article><article class="item book">
+      <a href="https://bookshop.org/search?keywords=Nudge%20The%20Final%20Edition%20Thaler%20Sunstein" target="_blank" rel="noopener" aria-label="Nudge: The Final Edition on Bookshop.org">
+        <div class="cover" data-title="Nudge: The Final Edition">
+          <span class="cp">Put money on autopilot</span>
+          <span class="ct">Nudge: The Final Edition</span>
+          <span class="ca">Richard Thaler and Cass Sunstein, 2021</span>
+        </div>
+      </a>
+      <p class="why">How defaults and choice design shape behavior, including automatic saving.</p>
+      <div class="tags"><span class="pill">Put money on autopilot</span><span class="pill">Care for your future self</span></div>
+    </article><article class="item book">
+      <a href="https://bookshop.org/search?keywords=Time%20Smart%20Whillans" target="_blank" rel="noopener" aria-label="Time Smart on Bookshop.org">
+        <div class="cover c-butter" data-title="Time Smart">
+          <span class="cp">Buy back time</span>
+          <span class="ct">Time Smart</span>
+          <span class="ca">Ashley Whillans, 2020</span>
+        </div>
+      </a>
+      <p class="why">Practical guide to winning back time and spending money to buy it.</p>
+      <div class="tags"><span class="pill">Buy back time</span></div>
+    </article><article class="item book">
+      <a href="https://bookshop.org/search?keywords=Happier%20Hour%20Mogilner%20Holmes" target="_blank" rel="noopener" aria-label="Happier Hour on Bookshop.org">
+        <div class="cover c-butter" data-title="Happier Hour">
+          <span class="cp">Buy back time</span>
+          <span class="ct">Happier Hour</span>
+          <span class="ca">Cassie Mogilner Holmes, 2022</span>
+        </div>
+      </a>
+      <p class="why">How to spend the time you have in ways that feel better.</p>
+      <div class="tags"><span class="pill">Buy back time</span></div>
+    </article><article class="item book">
+      <a href="https://bookshop.org/search?keywords=Your%20Future%20Self%20Hershfield" target="_blank" rel="noopener" aria-label="Your Future Self on Bookshop.org">
+        <div class="cover c-slate" data-title="Your Future Self">
+          <span class="cp">Care for your future self</span>
+          <span class="ct">Your Future Self</span>
+          <span class="ca">Hal Hershfield, 2023</span>
+        </div>
+      </a>
+      <p class="why">The future-self research and simple ways to strengthen the connection.</p>
+      <div class="tags"><span class="pill">Care for your future self</span></div>
+    </article><article class="item book">
+      <a href="https://bookshop.org/search?keywords=The%20Art%20of%20Spending%20Money%20Housel" target="_blank" rel="noopener" aria-label="The Art of Spending Money on Bookshop.org">
+        <div class="cover" data-title="The Art of Spending Money">
+          <span class="cp">Spend on what you value</span>
+          <span class="ct">The Art of Spending Money</span>
+          <span class="ca">Morgan Housel, 2025</span>
+        </div>
+      </a>
+      <p class="why">Spending as an expression of values, with independence as the thing money buys best.</p>
+      <div class="tags"><span class="pill">Spend on what you value</span></div>
+    </article><article class="item book">
+      <a href="https://bookshop.org/search?keywords=The%20Psychology%20of%20Money%20Housel" target="_blank" rel="noopener" aria-label="The Psychology of Money on Bookshop.org">
+        <div class="cover c-slate" data-title="The Psychology of Money">
+          <span class="cp">Know your money story</span>
+          <span class="ct">The Psychology of Money</span>
+          <span class="ca">Morgan Housel, 2020</span>
+        </div>
+      </a>
+      <p class="why">Short essays on how behavior, not knowledge, drives financial outcomes.</p>
+      <div class="tags"><span class="pill">Know your money story</span><span class="pill">Build a cushion</span></div>
+    </article><article class="item book">
+      <a href="https://bookshop.org/search?keywords=Die%20With%20Zero%20Perkins" target="_blank" rel="noopener" aria-label="Die With Zero on Bookshop.org">
+        <div class="cover c-butter" data-title="Die With Zero">
+          <span class="cp">Buy experiences</span>
+          <span class="ct">Die With Zero</span>
+          <span class="ca">Bill Perkins, 2020</span>
+        </div>
+      </a>
+      <p class="why">Plan experiences across life stages and collect what he calls a memory dividend.</p>
+      <div class="tags"><span class="pill">Buy experiences</span></div>
+    </article><article class="item book">
+      <a href="https://bookshop.org/search?keywords=I%20Will%20Teach%20You%20to%20Be%20Rich%20Sethi" target="_blank" rel="noopener" aria-label="I Will Teach You to Be Rich on Bookshop.org">
+        <div class="cover" data-title="I Will Teach You to Be Rich">
+          <span class="cp">Spend on what you value</span>
+          <span class="ct">I Will Teach You to Be Rich</span>
+          <span class="ca">Ramit Sethi, 2nd edition, 2019</span>
+        </div>
+      </a>
+      <p class="why">Automate the basics, then spend extravagantly on what you love and cut costs on what you don't.</p>
+      <div class="tags"><span class="pill">Spend on what you value</span><span class="pill">Put money on autopilot</span><span class="pill">Build a cushion</span></div>
+    </article><article class="item book">
+      <a href="https://bookshop.org/search?keywords=Mind%20over%20Money%20Klontz" target="_blank" rel="noopener" aria-label="Mind over Money on Bookshop.org">
+        <div class="cover c-slate" data-title="Mind over Money">
+          <span class="cp">Know your money story</span>
+          <span class="ct">Mind over Money</span>
+          <span class="ca">Brad Klontz and Ted Klontz, 2009</span>
+        </div>
+      </a>
+      <p class="why">Identifying the money scripts we learn early and how they drive behavior.</p>
+      <div class="tags"><span class="pill">Know your money story</span></div>
+    </article><article class="item book">
+      <a href="https://bookshop.org/search?keywords=Scarcity%20Mullainathan%20Shafir" target="_blank" rel="noopener" aria-label="Scarcity on Bookshop.org">
+        <div class="cover c-slate" data-title="Scarcity">
+          <span class="cp">Know your money story</span>
+          <span class="ct">Scarcity</span>
+          <span class="ca">Sendhil Mullainathan and Eldar Shafir, 2013</span>
+        </div>
+      </a>
+      <p class="why">How having too little, of money or time, narrows attention and decisions.</p>
+      <div class="tags"><span class="pill">Know your money story</span><span class="pill">Buy back time</span></div>
+    </article><article class="item book">
+      <a href="https://bookshop.org/search?keywords=The%20High%20Price%20of%20Materialism%20Kasser" target="_blank" rel="noopener" aria-label="The High Price of Materialism on Bookshop.org">
+        <div class="cover" data-title="The High Price of Materialism">
+          <span class="cp">Spend on what you value</span>
+          <span class="ct">The High Price of Materialism</span>
+          <span class="ca">Tim Kasser, 2002</span>
+        </div>
+      </a>
+      <p class="why">The research on why materialist values undermine wellbeing.</p>
+      <div class="tags"><span class="pill">Spend on what you value</span></div>
+    </article></div></div><div class="group rgroup"><h3>Articles</h3><div class="items"><article class="item">
+    <div class="kind-row"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"></rect><path d="M8 8h8M8 12h8M8 16h5"></path></svg>Article</div>
+    <div class="title"><a href="https://www.gallup.com/workplace/237020/five-essential-elements.aspx" target="_blank" rel="noopener">The Five Essential Elements of Well-Being</a></div>
+    <div class="meta">Gallup, Tom Rath and Jim Harter</div>
+    <p class="why">How Gallup frames financial wellbeing alongside career, social, physical and community wellbeing.</p>
+    <div class="tags"><span class="pill">Foundations</span></div>
+  </article><article class="item">
+    <div class="kind-row"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"></rect><path d="M8 8h8M8 12h8M8 16h5"></path></svg>Article</div>
+    <div class="title"><a href="https://knowledge.wharton.upenn.edu/article/does-money-buy-happiness-heres-what-the-research-says/" target="_blank" rel="noopener">Does Money Buy Happiness? Here's What the Research Says</a></div>
+    <div class="meta">Knowledge at Wharton, 2023</div>
+    <p class="why">Plain-language summary of the Killingsworth, Kahneman and Mellers study.</p>
+    <div class="tags"><span class="pill">Buy back time</span><span class="pill">Spend on others</span></div>
+  </article><article class="item">
+    <div class="kind-row"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"></rect><path d="M8 8h8M8 12h8M8 16h5"></path></svg>Article</div>
+    <div class="title"><a href="https://www.library.hbs.edu/working-knowledge/want-to-be-happier-spend-some-money-on-avoiding-household-chores" target="_blank" rel="noopener">Want to Be Happier? Spend Some Money on Avoiding Household Chores</a></div>
+    <div class="meta">HBS Working Knowledge</div>
+    <p class="why">Ashley Whillans on buying your way out of the worst parts of the day.</p>
+    <div class="tags"><span class="pill">Buy back time</span></div>
+  </article><article class="item">
+    <div class="kind-row"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"></rect><path d="M8 8h8M8 12h8M8 16h5"></path></svg>Article</div>
+    <div class="title"><a href="https://www.harvardmagazine.com/2017/11/buying-things-and-happiness" target="_blank" rel="noopener">Cashing Out for Happiness</a></div>
+    <div class="meta">Harvard Magazine, 2017</div>
+    <p class="why">The buying-time experiment, including the caveat that it can become routine.</p>
+    <div class="tags"><span class="pill">Buy back time</span></div>
+  </article><article class="item">
+    <div class="kind-row"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"></rect><path d="M8 8h8M8 12h8M8 16h5"></path></svg>Article</div>
+    <div class="title"><a href="https://www.cam.ac.uk/research/news/spending-for-smiles-money-can-buy-happiness-after-all" target="_blank" rel="noopener">Spending for Smiles: Money Can Buy Happiness After All</a></div>
+    <div class="meta">University of Cambridge</div>
+    <p class="why">How personality-matched spending was measured in real bank data.</p>
+    <div class="tags"><span class="pill">Spend on what you value</span></div>
+  </article><article class="item">
+    <div class="kind-row"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"></rect><path d="M8 8h8M8 12h8M8 16h5"></path></svg>Article</div>
+    <div class="title"><a href="https://news.cornell.edu/node/283533" target="_blank" rel="noopener">Doing Makes You Happier Than Owning, Even Before Buying</a></div>
+    <div class="meta">Cornell Chronicle, 2014</div>
+    <p class="why">Why anticipating an experience feels better than anticipating a purchase.</p>
+    <div class="tags"><span class="pill">Buy experiences</span></div>
+  </article><article class="item">
+    <div class="kind-row"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"></rect><path d="M8 8h8M8 12h8M8 16h5"></path></svg>Article</div>
+    <div class="title"><a href="https://www.kitces.com/blog/buying-happiness-life-satisfaction-wellbeing-with-cash-on-hand-reserves-ruberton-gladstone-lyubomirsky/" target="_blank" rel="noopener">Buying Happiness with Cash-on-Hand Reserves</a></div>
+    <div class="meta">Kitces.com</div>
+    <p class="why">A financial planner's take on why a comfort cushion may be worth the lower yield.</p>
+    <div class="tags"><span class="pill">Build a cushion</span></div>
+  </article><article class="item">
+    <div class="kind-row"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"></rect><path d="M8 8h8M8 12h8M8 16h5"></path></svg>Article</div>
+    <div class="title"><a href="https://anderson-review.ucla.edu/future-self-nudge-works-even-better-in-reverse" target="_blank" rel="noopener">Future-Self Nudge Works Even Better in Reverse</a></div>
+    <div class="meta">UCLA Anderson Review</div>
+    <p class="why">Start from your future self and look back to boost saving.</p>
+    <div class="tags"><span class="pill">Care for your future self</span></div>
+  </article><article class="item">
+    <div class="kind-row"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"></rect><path d="M8 8h8M8 12h8M8 16h5"></path></svg>Article</div>
+    <div class="title"><a href="https://anderson-review.ucla.edu/overcoming-obstacles-to-taking-better-care-of-your-future-self/" target="_blank" rel="noopener">Overcoming Obstacles to Taking Better Care of Your Future Self</a></div>
+    <div class="meta">UCLA Anderson Review</div>
+    <p class="why">Review of Hershfield's book with practical methods.</p>
+    <div class="tags"><span class="pill">Care for your future self</span></div>
+  </article><article class="item">
+    <div class="kind-row"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"></rect><path d="M8 8h8M8 12h8M8 16h5"></path></svg>Article</div>
+    <div class="title"><a href="https://www.princeton.edu/news/2013/08/29/poor-concentration-poverty-reduces-brainpower-needed-navigating-other-areas-life" target="_blank" rel="noopener">Poor Concentration: Poverty Reduces Brainpower Needed for Navigating Other Areas of Life</a></div>
+    <div class="meta">Princeton University, 2013</div>
+    <p class="why">The scarcity study explained, including why it is not the same as stress.</p>
+    <div class="tags"><span class="pill">Know your money story</span></div>
+  </article></div></div></div>
     </section>
 
   </div>
@@ -2306,9 +2497,11 @@ const META = {
   checkin: ["Financial wellbeing check-in", "A free four-minute check-in that shows which of the ten ways to thrive with money to focus on first."],
   finder: ["Gift and experience finder", "Research-backed ideas for gifts and experiences that bring people closer, without overspending."]
 };
+// Search description for one of the ten ways: its full explanation, or its first sentence when that runs long.
+function metaDesc(p) { return p.what.length <= 160 ? p.what : p.what.split(/(?<=\.)\s/)[0]; }
 function setMeta(v) {
   const p = PRINCIPLES.find(x => x.id === v);
-  const m = p ? [p.name + ": one of ten ways to thrive with money", p.short || p.what] : (META[v] || META.start);
+  const m = p ? [p.name + ": one of ten ways to thrive with money", metaDesc(p)] : (META[v] || META.start);
   document.title = m[0];
   const set = (sel, attr, val) => { const el = document.querySelector(sel); if (el) el.setAttribute(attr, val); };
   set('meta[name="description"]', "content", m[1]);

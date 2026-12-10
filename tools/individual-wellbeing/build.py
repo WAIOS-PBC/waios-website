@@ -4,6 +4,7 @@ Builds the financial wellbeing pages into public/individual-wellbeing/financial/
 (The five-area wheel at /individual-wellbeing/ is public/individual-wellbeing/index.html, edited by hand.)
 
   python3 tools/individual-wellbeing/build.py
+  python3 tools/individual-wellbeing/prerender.py   (then this, so each address ships its own content)
 
 Edit source.html (in this folder), run this, then commit. Each address gets its
 own page with its own title, description and share preview. Forms post to the
@@ -39,7 +40,9 @@ def file_for(v):
 
 META = {k: (t, d) for k, t, d in re.findall(r'(\w+): \["([^"]+)", "([^"]+)"\]', re.search(r"const META = (\{.*?\n\});", src, re.S).group(1))}
 for p in json.loads(re.search(r"const PRINCIPLES = (\[.*?\n\]);", src, re.S).group(1)):
-    META[p["id"]] = (f'{p["name"]}: one of ten ways to thrive with money', p.get("short") or p["what"])
+    # Search description: the full explanation, or its first sentence when that runs long (matches metaDesc in source.html).
+    desc = p["what"] if len(p["what"]) <= 160 else re.split(r"(?<=\.)\s", p["what"])[0]
+    META[p["id"]] = (f'{p["name"]}: one of ten ways to thrive with money', desc)
 
 def esc(x): return x.replace("&", "&amp;").replace('"', "&quot;").replace("<", "&lt;")
 all_views = list(VIEW_PATH) + list(SLUG)

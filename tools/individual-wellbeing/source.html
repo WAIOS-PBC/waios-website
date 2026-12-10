@@ -2304,9 +2304,11 @@ const META = {
   checkin: ["Financial wellbeing check-in", "A free four-minute check-in that shows which of the ten ways to thrive with money to focus on first."],
   finder: ["Gift and experience finder", "Research-backed ideas for gifts and experiences that bring people closer, without overspending."]
 };
+// Search description for one of the ten ways: its full explanation, or its first sentence when that runs long.
+function metaDesc(p) { return p.what.length <= 160 ? p.what : p.what.split(/(?<=\.)\s/)[0]; }
 function setMeta(v) {
   const p = PRINCIPLES.find(x => x.id === v);
-  const m = p ? [p.name + ": one of ten ways to thrive with money", p.short || p.what] : (META[v] || META.start);
+  const m = p ? [p.name + ": one of ten ways to thrive with money", metaDesc(p)] : (META[v] || META.start);
   document.title = m[0];
   const set = (sel, attr, val) => { const el = document.querySelector(sel); if (el) el.setAttribute(attr, val); };
   set('meta[name="description"]', "content", m[1]);
