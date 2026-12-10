@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<!-- prerendered -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gift and experience finder</title>
@@ -1134,7 +1135,7 @@ nav.sections a.nav-cta:hover, nav.sections a.nav-cta.on { background: var(--cora
   <div class="wrap">
 
     <!-- START -->
-    <section class="view on" data-view="start" aria-labelledby="start-h">
+    <section class="view" data-view="start" aria-labelledby="start-h">
       <div class="start-hero">
         <span class="eyebrow">Individual wellbeing · Financial</span>
         <h1 id="start-h">Financial wellbeing is peace of mind, and the freedom to use money well</h1>
@@ -1415,7 +1416,7 @@ nav.sections a.nav-cta:hover, nav.sections a.nav-cta.on { background: var(--cora
     </section>
 
     <!-- FINDER -->
-    <section class="view" data-view="finder" aria-labelledby="finder-h">
+    <section class="view on" data-view="finder" aria-labelledby="finder-h">
       <div class="view-head">
         <span class="eyebrow">Gift and experience finder</span>
         <h1 id="finder-h">Find a gift or experience that actually lands</h1>
@@ -1423,18 +1424,18 @@ nav.sections a.nav-cta:hover, nav.sections a.nav-cta.on { background: var(--cora
       </div>
       <div class="finder">
         <form class="finder-q" id="finder-form" aria-label="Gift and experience finder">
-          <fieldset><legend>Who is it for?</legend><div class="opts" data-q="who"></div></fieldset>
-          <fieldset><legend>What is your budget?</legend><div class="opts" data-q="budget"></div></fieldset>
-          <fieldset><legend>What sounds right?</legend><div class="opts" data-q="type"></div></fieldset>
+          <fieldset><legend>Who is it for?</legend><div class="opts" data-q="who"><input type="radio" name="f-who" id="f-who-partner" value="partner"><label for="f-who-partner">A partner</label><input type="radio" name="f-who" id="f-who-family" value="family"><label for="f-who-family">Family</label><input type="radio" name="f-who" id="f-who-friend" value="friend"><label for="f-who-friend">A friend</label><input type="radio" name="f-who" id="f-who-colleague" value="colleague"><label for="f-who-colleague">A colleague or client</label><input type="radio" name="f-who" id="f-who-hard" value="hard"><label for="f-who-hard">Someone going through a hard time</label><input type="radio" name="f-who" id="f-who-self" value="self"><label for="f-who-self">Myself</label></div></fieldset>
+          <fieldset><legend>What is your budget?</legend><div class="opts" data-q="budget"><input type="radio" name="f-budget" id="f-budget-free" value="free"><label for="f-budget-free">Free or nearly free</label><input type="radio" name="f-budget" id="f-budget-low" value="low"><label for="f-budget-low">Under $50</label><input type="radio" name="f-budget" id="f-budget-mid" value="mid"><label for="f-budget-mid">$50 to $150</label><input type="radio" name="f-budget" id="f-budget-high" value="high"><label for="f-budget-high">$150 or more</label></div></fieldset>
+          <fieldset><legend>What sounds right?</legend><div class="opts" data-q="type"><input type="radio" name="f-type" id="f-type-together" value="together"><label for="f-type-together">Something to do together</label><input type="radio" name="f-type" id="f-type-solo" value="solo"><label for="f-type-solo">An experience just for them</label><input type="radio" name="f-type" id="f-type-wish" value="wish"><label for="f-type-wish">Something they asked for</label><input type="radio" name="f-type" id="f-type-give" value="give"><label for="f-type-give">A gift that gives back</label><input type="radio" name="f-type" id="f-type-time" value="time"><label for="f-type-time">Time back in their week</label><input type="radio" name="f-type" id="f-type-any" value="any"><label for="f-type-any">Not sure yet</label></div></fieldset>
           <button type="button" class="reset" id="finder-reset">Start over</button>
         </form>
         <div>
-          <div class="finder-out" id="finder-out" aria-live="polite"></div>
+          <div class="finder-out" id="finder-out" aria-live="polite"><div class="hint"><strong>Start with who it is for.</strong> Ideas appear as you answer, and get sharper with each choice.</div></div>
           <p class="finder-note" style="margin-top:12px">We do not earn commissions from these links. Check prices, expiration dates and booking terms before you buy a voucher or gift card.</p>
         </div>
       </div>
-      <div class="res-head" style="margin-top:36px"><h2>What the research says about gifts</h2><a class="seelink" href="/individual-wellbeing/financial/ten-ways/spend-on-others">Spend on others &rarr;</a></div>
-      <div class="gift-science" id="gift-science"></div>
+      <div class="res-head" style="margin-top:36px"><h2>What the research says about gifts</h2><a class="seelink" href="/individual-wellbeing/financial/ten-ways/spend-on-others">Spend on others →</a></div>
+      <div class="gift-science" id="gift-science"><article class="gs"><h3>Ask, then give what they asked for</h3><p>People appreciated gifts they requested more than surprises, and found them more thoughtful. Givers expected the opposite.</p><a href="https://www.gsb.stanford.edu/insights/give-them-gift-theyre-expecting" target="_blank" rel="noopener">Gino and Flynn, 2011</a></article><article class="gs"><h3>Experiences bring people closer</h3><p>Experiential gifts strengthened relationships more than objects, even when the giver was not there, because they stir more emotion.</p><a href="https://www.utoronto.ca/news/science-gift-giving-u-t-research-best-kind-present-receive" target="_blank" rel="noopener">Chan and Mogilner, 2017</a></article><article class="gs"><h3>Spending more does not buy more thanks</h3><p>Givers assumed pricier gifts would be appreciated more. Recipients did not feel more grateful for more expensive gifts.</p><a href="https://www.gsb.stanford.edu/insights/research-confirms-its-thought-counts" target="_blank" rel="noopener">Flynn and Adams, 2009</a></article><article class="gs"><h3>Give to their cause, not yours</h3><p>Givers overestimated how much people appreciate a charitable gift in their name, especially people they are less close to.</p><a href="https://doi.org/10.1016/j.obhdp.2015.07.002" target="_blank" rel="noopener">Cavanaugh, Gino and Fitzsimons, 2015</a></article></div>
       <div class="cta-inline"><p>Want to see which of the ten ways to focus on?</p><a class="btn" href="/individual-wellbeing/financial/check-in">Take a check-in</a></div>
     </section>
 
@@ -2306,9 +2307,11 @@ const META = {
   checkin: ["Financial wellbeing check-in", "A free four-minute check-in that shows which of the ten ways to thrive with money to focus on first."],
   finder: ["Gift and experience finder", "Research-backed ideas for gifts and experiences that bring people closer, without overspending."]
 };
+// Search description for one of the ten ways: its full explanation, or its first sentence when that runs long.
+function metaDesc(p) { return p.what.length <= 160 ? p.what : p.what.split(/(?<=\.)\s/)[0]; }
 function setMeta(v) {
   const p = PRINCIPLES.find(x => x.id === v);
-  const m = p ? [p.name + ": one of ten ways to thrive with money", p.short || p.what] : (META[v] || META.start);
+  const m = p ? [p.name + ": one of ten ways to thrive with money", metaDesc(p)] : (META[v] || META.start);
   document.title = m[0];
   const set = (sel, attr, val) => { const el = document.querySelector(sel); if (el) el.setAttribute(attr, val); };
   set('meta[name="description"]', "content", m[1]);
